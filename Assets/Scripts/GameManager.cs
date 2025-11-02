@@ -61,6 +61,8 @@ public class GameManager : MonoBehaviour
     {
         // Oyun durumunu yükle veya oluştur
         LoadGameState();
+
+        StartCoroutine(InitializeWithDelay());
         
         // Eğer günlük entity kuyruğu boşsa, yeni entity'ler hazırla
         if (dailyEntityQueue.Count == 0)
@@ -623,6 +625,33 @@ public class GameManager : MonoBehaviour
     public int GetRemainingEntityCount()
     {
         return dailyEntityQueue.Count;
+    }
+    private IEnumerator InitializeWithDelay()
+    {
+        // DungeonManager'ın başlamasını bekle
+        while (DungeonManager.Instance == null)
+        {
+            yield return null;
+        }
+        
+        // Oyun durumunu yükle veya oluştur
+        LoadGameState();
+        
+        // Eğer günlük entity kuyruğu boşsa, yeni entity'ler hazırla
+        if (dailyEntityQueue.Count == 0)
+        {
+            PrepareDailyEntities();
+        }
+        
+        // İlk entity'yi göster (eğer varsa)
+        ShowNextEntity();
+        
+        // UI güncellemeleri
+        UpdateDayUI();
+        UpdateAverageStabilityUI();
+        
+        // Button event'lerini bağla
+        SetupButtons();
     }
     
     /// <summary>

@@ -280,8 +280,12 @@ public class DungeonManager : MonoBehaviour
     /// </summary>
     public float GetAverageStability()
     {
-        if (dungeonDatabase.dungeons.Count == 0)
+        // NULL KONTROLÜ EKLE
+        if (dungeonDatabase == null || dungeonDatabase.dungeons == null || dungeonDatabase.dungeons.Count == 0)
+        {
+            Debug.LogWarning("⚠️ DungeonDatabase henüz yüklenmedi veya boş!");
             return 50f;
+        }
         
         float totalStability = 0f;
         foreach (var dungeon in dungeonDatabase.dungeons)
