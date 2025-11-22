@@ -33,7 +33,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Button WaitlistButton; // Waitlist button
     
     private GameState gameState;
-    private const string GAME_STATE_FILE = "GameState.json";
+    private const string GAME_STATE_FILE = "GameState.json"; // ESKİ - Geriye dönük uyumluluk için
     private EntityData currentEntity; // Şu an gösterilen entity
     private Queue<EntityData> dailyEntityQueue = new Queue<EntityData>(); // Runtime entity queue
     
@@ -59,8 +59,23 @@ public class GameManager : MonoBehaviour
     
     void Start()
     {
-        // Oyun durumunu yükle veya oluştur
-        LoadGameState();
+        // Bekleyen kayıt verisi varsa yükle (PauseManager'dan geliyorsa)
+        if (PendingSaveData.pendingSaveData != null)
+        {
+            PauseManager.LoadPendingSaveData();
+        }
+        else if (PendingSaveData.shouldStartNewGame)
+        {
+            // Yeni oyun başlatılacak
+            StartNewGame();
+            PendingSaveData.shouldStartNewGame = false;
+        }
+        else
+        {
+            // Eski sistem - sadece geriye dönük uyumluluk için
+            // Artık PauseManager sistemi kullanılıyor, bu sadece fallback
+            LoadGameState();
+        }
 
         StartCoroutine(InitializeWithDelay());
         
@@ -133,7 +148,12 @@ public class GameManager : MonoBehaviour
     // Save & Exit button
     private void OnSaveExitClicked()
     {
+        // PauseManager'ın kayıt sistemini kullan
+        SaveGameToPauseManager();
+        
+        // Eski kayıt sistemini de koru (geriye dönük uyumluluk için)
         SaveGameState();
+        
     #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
     #else
@@ -200,9 +220,44 @@ public class GameManager : MonoBehaviour
     
     /// <summary>
     /// Oyun durumunu yükle veya oluştur
+    /// PauseManager sistemi kullanılıyorsa onu kullan, yoksa eski sistemi kullan
     /// </summary>
-    private void LoadGameState()
+    public void LoadGameState()
     {
+        // PauseManager sistemi kullanılıyorsa, onu kullan
+        PauseManager pauseManager = FindObjectOfType<PauseManager>();
+        if (pauseManager != null && !string.IsNullOrEmpty(pauseManager.GetCurrentSaveSlot()))
+        {
+            string saveSlot = pauseManager.GetCurrentSaveSlot();
+            string saveFolderPath = Path.Combine(Application.dataPath, "Saves");
+            string gameStatePath = Path.Combine(saveFolderPath, $"GameState_{saveSlot}.json");
+            
+            if (File.Exists(gameStatePath))
+            {
+                try
+                {
+                    string jsonData = File.ReadAllText(gameStatePath);
+                    gameState = JsonUtility.FromJson<GameState>(jsonData);
+                    
+                    if (gameState == null)
+                    {
+                        gameState = new GameState();
+                    }
+                    
+                    // Runtime queue'yu ID'lerden oluştur
+                    RebuildEntityQueueFromIDs();
+                    
+                    Debug.Log($"📂 Oyun durumu yüklendi (PauseManager - Slot {saveSlot}). Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
+                    return;
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError($"❌ Oyun durumu yüklenirken hata: {e.Message}");
+                }
+            }
+        }
+        
+        // Eski sistem - Geriye dönük uyumluluk için
         string filePath = Path.Combine(Application.dataPath, GAME_STATE_FILE);
         
         if (File.Exists(filePath))
@@ -220,7 +275,7 @@ public class GameManager : MonoBehaviour
                 // Runtime queue'yu ID'lerden oluştur
                 RebuildEntityQueueFromIDs();
                 
-                Debug.Log($"📂 Oyun durumu yüklendi. Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
+                Debug.Log($"📂 Oyun durumu yüklendi (Eski sistem). Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
             }
             catch (System.Exception e)
             {
@@ -237,14 +292,27 @@ public class GameManager : MonoBehaviour
     
     /// <summary>
     /// Oyun durumunu kaydet
+    /// PauseManager sistemi kullanılıyorsa onu kullan, yoksa eski sistemi kullan
     /// </summary>
-    private void SaveGameState()
+    public void SaveGameState()
     {
+        // PauseManager sistemi kullanılıyorsa, onu kullan
+        PauseManager pauseManager = FindObjectOfType<PauseManager>();
+        if (pauseManager != null && !string.IsNullOrEmpty(pauseManager.GetCurrentSaveSlot()))
+        {
+            // PauseManager.SaveGame() çağrılacak, burada sadece eski sistemi koruyoruz
+            // PauseManager zaten GameState'i kaydediyor
+            Debug.Log("📝 PauseManager sistemi kullanılıyor, SaveGameState atlandı");
+            return;
+        }
+        
+        // Eski sistem - Geriye dönük uyumluluk için
         try
         {
             string jsonData = JsonUtility.ToJson(gameState, true);
             string filePath = Path.Combine(Application.dataPath, GAME_STATE_FILE);
             File.WriteAllText(filePath, jsonData);
+            Debug.Log("📝 Oyun durumu kaydedildi (Eski sistem)");
         }
         catch (System.Exception e)
         {
@@ -419,6 +487,11 @@ public class GameManager : MonoBehaviour
         
         // UI güncellemeleri
         UpdateDayUI();
+        
+        // PauseManager'ın kayıt sistemini kullan
+        SaveGameToPauseManager();
+        
+        // Eski kayıt sistemini de koru (geriye dönük uyumluluk için)
         SaveGameState();
         
         // İlk entity'yi göster
@@ -660,5 +733,96 @@ public class GameManager : MonoBehaviour
     public int GetWaitlistCount()
     {
         return gameState.waitlistIDs.Count;
+    }
+    
+    /// <summary>
+    /// Yeni oyun başlat - Tüm oyun durumunu sıfırla
+    /// </summary>
+    public void StartNewGame()
+    {
+        // Oyun durumunu sıfırla
+        gameState = new GameState();
+        gameState.currentDay = 1;
+        gameState.dailyEntityIDs.Clear();
+        gameState.waitlistIDs.Clear();
+        
+        // Entity kuyruğunu temizle
+        dailyEntityQueue.Clear();
+        currentEntity = null;
+        
+        // Yeni günlük entity'leri hazırla
+        PrepareDailyEntities();
+        
+        // UI güncellemeleri
+        UpdateDayUI();
+        UpdateAverageStabilityUI();
+        
+        // PauseManager'ın kayıt sistemini kullan
+        // Eğer pendingSaveSlot varsa onu kullan, yoksa yeni oluştur
+        PauseManager pauseManager = FindObjectOfType<PauseManager>();
+        if (pauseManager != null)
+        {
+            if (!string.IsNullOrEmpty(PendingSaveData.pendingSaveSlot))
+            {
+                pauseManager.SetCurrentSaveSlot(PendingSaveData.pendingSaveSlot);
+            }
+            pauseManager.SaveGame();
+        }
+        
+        Debug.Log("🆕 Yeni oyun başlatıldı!");
+    }
+    
+    /// <summary>
+    /// GameState'i al (PauseManager için)
+    /// </summary>
+    public GameState GetGameState()
+    {
+        return gameState;
+    }
+    
+    /// <summary>
+    /// GameState'i set et (PauseManager için)
+    /// </summary>
+    public void SetGameState(GameState newGameState)
+    {
+        if (newGameState == null)
+        {
+            Debug.LogWarning("⚠️ GameState null!");
+            return;
+        }
+        
+        gameState = newGameState;
+        
+        // Runtime queue'yu ID'lerden oluştur
+        RebuildEntityQueueFromIDs();
+        
+        // UI güncellemeleri
+        UpdateDayUI();
+        UpdateAverageStabilityUI();
+        
+        // İlk entity'yi göster (eğer varsa)
+        if (dailyEntityQueue.Count > 0)
+        {
+            ShowNextEntity();
+        }
+        
+        Debug.Log($"📂 GameState yüklendi. Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
+    }
+    
+    /// <summary>
+    /// PauseManager'ın kayıt sistemini kullanarak oyunu kaydet
+    /// </summary>
+    private void SaveGameToPauseManager()
+    {
+        PauseManager pauseManager = FindObjectOfType<PauseManager>();
+        if (pauseManager != null)
+        {
+            pauseManager.SaveGame();
+            Debug.Log("💾 Oyun PauseManager ile kaydedildi");
+        }
+        else
+        {
+            Debug.LogWarning("⚠️ PauseManager bulunamadı! Oyun kaydedilemedi.");
+        }
     }
 }

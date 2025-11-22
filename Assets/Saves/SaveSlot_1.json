@@ -1,0 +1,14 @@
+{
+    "saveSlot": "1",
+    "saveName": "Kayıt 1",
+    "saveDate": "2025-11-22 01:47:37",
+    "gameState": {
+        "currentDay": 1,
+        "dailyEntityIDs": [],
+        "waitlistIDs": []
+    },
+    "dungeonDatabase": {
+        "dungeons": [],
+        "lastUpdateDate": "2025-11-22 01:47:37"
+    }
+}

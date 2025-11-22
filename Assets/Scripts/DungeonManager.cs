@@ -11,9 +11,13 @@ public class DungeonManager : MonoBehaviour
     
     public List<GameObject> dungeonList = new List<GameObject>();
     
+    public Transform deneme1;
+
+    
+    
     private DungeonDatabase dungeonDatabase;
     private Dictionary<string, DungeonData> dungeonDataDict = new Dictionary<string, DungeonData>();
-    private const string SAVE_FILE_PATH = "DungeonDatabase.json";
+    private const string SAVE_FILE_PATH = "DungeonDatabase.json"; // ESKİ - Geriye dönük uyumluluk için
    
    
    [ContextMenu("Show Save File Path")]
@@ -54,8 +58,20 @@ public class DungeonManager : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-         Debug.Log($"📂 Save Path: {Application.persistentDataPath}");
-        LoadDungeonDatabase();
+        Debug.Log($"📂 Save Path: {Application.persistentDataPath}");
+        
+        // Eğer PauseManager'dan kayıt yüklenecekse, eski sistemi kullanma
+        if (PendingSaveData.pendingSaveData == null && !PendingSaveData.shouldStartNewGame)
+        {
+            // Eski sistem - sadece geriye dönük uyumluluk için
+            LoadDungeonDatabase();
+        }
+        else
+        {
+            // PauseManager sistemi kullanılıyor, yeni database oluştur
+            dungeonDatabase = new DungeonDatabase();
+        }
+        
         InitializeDungeons();
         LogDungeonStatus();
     }
@@ -348,9 +364,48 @@ public class DungeonManager : MonoBehaviour
     
     /// <summary>
     /// JSON dosyasından veritabanını yükle
+    /// PauseManager sistemi kullanılıyorsa onu kullan, yoksa eski sistemi kullan
     /// </summary>
-    private void LoadDungeonDatabase()
+    public void LoadDungeonDatabase()
     {
+        // PauseManager sistemi kullanılıyorsa, onu kullan
+        PauseManager pauseManager = FindObjectOfType<PauseManager>();
+        if (pauseManager != null && !string.IsNullOrEmpty(pauseManager.GetCurrentSaveSlot()))
+        {
+            string saveSlot = pauseManager.GetCurrentSaveSlot();
+            string saveFolderPath = Path.Combine(Application.dataPath, "Saves");
+            string dungeonDatabasePath = Path.Combine(saveFolderPath, $"DungeonDatabase_{saveSlot}.json");
+            
+            if (File.Exists(dungeonDatabasePath))
+            {
+                try
+                {
+                    string jsonData = File.ReadAllText(dungeonDatabasePath);
+                    dungeonDatabase = JsonUtility.FromJson<DungeonDatabase>(jsonData);
+                    
+                    if (dungeonDatabase == null)
+                    {
+                        dungeonDatabase = new DungeonDatabase();
+                    }
+                    
+                    // Dictionary'yi doldur
+                    dungeonDataDict.Clear();
+                    foreach (var dungeon in dungeonDatabase.dungeons)
+                    {
+                        dungeonDataDict[dungeon.dungeonID] = dungeon;
+                    }
+                    
+                    Debug.Log($"📂 Dungeon veritabanı yüklendi (PauseManager - Slot {saveSlot}): {dungeonDatabase.dungeons.Count} dungeon bulundu");
+                    return;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"❌ Dungeon veritabanı yüklenirken hata: {e.Message}");
+                }
+            }
+        }
+        
+        // Eski sistem - Geriye dönük uyumluluk için
         string filePath = GetSaveFilePath();
         
         if (File.Exists(filePath))
@@ -372,7 +427,7 @@ public class DungeonManager : MonoBehaviour
                     dungeonDataDict[dungeon.dungeonID] = dungeon;
                 }
                 
-                Debug.Log($"📂 Dungeon veritabanı yüklendi: {dungeonDatabase.dungeons.Count} dungeon bulundu");
+                Debug.Log($"📂 Dungeon veritabanı yüklendi (Eski sistem): {dungeonDatabase.dungeons.Count} dungeon bulundu");
             }
             catch (Exception e)
             {
@@ -389,9 +444,21 @@ public class DungeonManager : MonoBehaviour
     
     /// <summary>
     /// Veritabanını JSON dosyasına kaydet
+    /// PauseManager sistemi kullanılıyorsa onu kullan, yoksa eski sistemi kullan
     /// </summary>
-    private void SaveDungeonDatabase()
+    public void SaveDungeonDatabase()
     {
+        // PauseManager sistemi kullanılıyorsa, onu kullan
+        PauseManager pauseManager = FindObjectOfType<PauseManager>();
+        if (pauseManager != null && !string.IsNullOrEmpty(pauseManager.GetCurrentSaveSlot()))
+        {
+            // PauseManager.SaveGame() çağrılacak, burada sadece eski sistemi koruyoruz
+            // PauseManager zaten DungeonDatabase'i kaydediyor
+            Debug.Log("📝 PauseManager sistemi kullanılıyor, SaveDungeonDatabase atlandı");
+            return;
+        }
+        
+        // Eski sistem - Geriye dönük uyumluluk için
         try
         {
             dungeonDatabase.lastUpdateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
@@ -399,6 +466,7 @@ public class DungeonManager : MonoBehaviour
             string filePath = GetSaveFilePath();
             
             File.WriteAllText(filePath, jsonData);
+            Debug.Log("📝 Dungeon veritabanı kaydedildi (Eski sistem)");
         }
         catch (Exception e)
         {
@@ -463,5 +531,55 @@ public class DungeonManager : MonoBehaviour
         }
         
         Debug.Log("═══════════════════════════════════════════════════");
+    }
+    
+    /// <summary>
+    /// Yeni oyun başlat - Tüm dungeon verilerini sıfırla
+    /// </summary>
+    public void StartNewGame()
+    {
+        // Tüm dungeon'ları varsayılan değerlere sıfırla
+        foreach (var dungeon in dungeonDatabase.dungeons)
+        {
+            dungeon.stability = 50f; // Başlangıç stability
+            dungeon.registeredEntityIDs.Clear();
+            dungeon.dailyStabilityRecords.Clear();
+        }
+        
+        // PauseManager sistemi kullanılıyor, burada kayıt yapmaya gerek yok
+        // PauseManager.SaveGame() çağrılacak
+        
+        Debug.Log("🆕 Dungeon verileri sıfırlandı - Yeni oyun başlatıldı!");
+    }
+    
+    /// <summary>
+    /// DungeonDatabase'i al (PauseManager için)
+    /// </summary>
+    public DungeonDatabase GetDungeonDatabase()
+    {
+        return dungeonDatabase;
+    }
+    
+    /// <summary>
+    /// DungeonDatabase'i set et (PauseManager için)
+    /// </summary>
+    public void SetDungeonDatabase(DungeonDatabase newDatabase)
+    {
+        if (newDatabase == null)
+        {
+            Debug.LogWarning("⚠️ DungeonDatabase null!");
+            return;
+        }
+        
+        dungeonDatabase = newDatabase;
+        
+        // Dictionary'yi güncelle
+        dungeonDataDict.Clear();
+        foreach (var dungeon in dungeonDatabase.dungeons)
+        {
+            dungeonDataDict[dungeon.dungeonID] = dungeon;
+        }
+        
+        Debug.Log($"📂 DungeonDatabase yüklendi: {dungeonDatabase.dungeons.Count} dungeon bulundu");
     }
 }

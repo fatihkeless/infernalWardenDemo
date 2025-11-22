@@ -49,5 +49,6 @@ public class EntityData
     [SerializeField] internal List<DungeonLocation> DungeonLocation;
 
     [SerializeField] internal List<string> SinRecords = new List<string>();
+    [SerializeField] internal List<string> Dialogue = new List<string>();
     
 }
