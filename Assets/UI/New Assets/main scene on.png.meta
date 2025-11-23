@@ -100,9 +100,9 @@ TextureImporter:
       name: main scene on_0
       rect:
         serializedVersion: 2
-        x: 0
+        x: 7
         y: 0
-        width: 1920
+        width: 1913
         height: 1080
       alignment: 0
       pivot: {x: 0, y: 0}
