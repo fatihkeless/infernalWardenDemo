@@ -1,8 +1,9 @@
 {
-    "currentDay": 6,
+    "currentDay": 8,
     "dailyEntityIDs": [
-        6,
-        5
+        10,
+        17,
+        6
     ],
     "waitlistIDs": []
 }
