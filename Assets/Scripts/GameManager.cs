@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -17,7 +18,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Text NameOrigin; // Inspector'dan Dungeon ScriptableObject atanacak
     [SerializeField] private Text Element; // Inspector'dan Dungeon ScriptableObject atanacak
     [SerializeField] private Text DangerLevel; // Inspector'dan Dungeon ScriptableObject atanacak
-    [SerializeField] private Text SinRecord; // Inspector'dan Dungeon ScriptableObject atanacak
+    [SerializeField] private Text Dialogue; // Inspector'dan Dungeon ScriptableObject atanacak
 
     [SerializeField] private Image AverageStabilityFill; // Inspector'dan Dungeon ScriptableObject atanacak
     [SerializeField] private Text AverageStabilityText; // Inspector'dan Dungeon ScriptableObject atanacak
@@ -30,16 +31,34 @@ public class GameManager : MonoBehaviour
 
     
     [SerializeField] private Button RejectButton; // Reject button
+    [SerializeField] private Button AcceptButton; // Accept button
     [SerializeField] private Button WaitlistButton; // Waitlist button
+    [SerializeField] private Button NextEntityButton; // Next Entity button
+    
+    [SerializeField] private GameObject DungeonMapObj; // Dungeon haritası (Accept'ten sonra açılır)
+    
+    // Entity görünürlük kontrolü
+    private bool isEntityVisible = false;
+    private const float FINAL_DIALOGUE_DURATION = 3f; // Son dialogue gösterilme süresi (saniye)
+
+
     
     private GameState gameState;
+    private EntityPool entityPool; // Entity havuzu
     private const string GAME_STATE_FILE = "GameState.json"; // ESKİ - Geriye dönük uyumluluk için
+    private const string ENTITY_POOL_FILE = "EntityPool.json"; // Entity havuzu
     private EntityData currentEntity; // Şu an gösterilen entity
     private Queue<EntityData> dailyEntityQueue = new Queue<EntityData>(); // Runtime entity queue
+    
+    // Dialogue sistemi için
+    private int currentDialogueIndex = 0; // Şu anki dialogue index'i
     
     // Günlük entity sayısı (3-5 arası)
     private const int MIN_DAILY_ENTITIES = 3;
     private const int MAX_DAILY_ENTITIES = 5;
+
+    [SerializeField] private GameObject selectedMinimap;
+
 
     
     
@@ -59,41 +78,8 @@ public class GameManager : MonoBehaviour
     
     void Start()
     {
-        // Bekleyen kayıt verisi varsa yükle (PauseManager'dan geliyorsa)
-        if (PendingSaveData.pendingSaveData != null)
-        {
-            PauseManager.LoadPendingSaveData();
-        }
-        else if (PendingSaveData.shouldStartNewGame)
-        {
-            // Yeni oyun başlatılacak
-            StartNewGame();
-            PendingSaveData.shouldStartNewGame = false;
-        }
-        else
-        {
-            // Eski sistem - sadece geriye dönük uyumluluk için
-            // Artık PauseManager sistemi kullanılıyor, bu sadece fallback
-            LoadGameState();
-        }
-
+        // Tüm başlatma işlemlerini coroutine'de yap (doğru sıralama için)
         StartCoroutine(InitializeWithDelay());
-        
-        // Eğer günlük entity kuyruğu boşsa, yeni entity'ler hazırla
-        if (dailyEntityQueue.Count == 0)
-        {
-            PrepareDailyEntities();
-        }
-        
-        // İlk entity'yi göster (eğer varsa)
-        ShowNextEntity();
-        
-        // UI güncellemeleri
-        UpdateDayUI();
-        UpdateAverageStabilityUI();
-        
-        // Button event'lerini bağla
-        SetupButtons();
     }
     
     /// <summary>
@@ -118,24 +104,40 @@ public class GameManager : MonoBehaviour
             RejectButton.onClick.AddListener(OnRejectButtonClicked);
         }
         
+        if (AcceptButton != null)
+        {
+            AcceptButton.onClick.RemoveAllListeners();
+            AcceptButton.onClick.AddListener(OnAcceptButtonClicked);
+        }
+        
         if (WaitlistButton != null)
         {
             WaitlistButton.onClick.RemoveAllListeners();
             WaitlistButton.onClick.AddListener(OnWaitlistButtonClicked);
         }
-         // Next Day Button
-    if (NextDayButton != null)
-    {
-        NextDayButton.onClick.RemoveAllListeners();
-        NextDayButton.onClick.AddListener(OnNextDayButtonClicked);
-    }
-    
-    // Save & Exit Button
-    if (SaveExitButton != null)
-    {
-        SaveExitButton.onClick.RemoveAllListeners();
-        SaveExitButton.onClick.AddListener(OnSaveExitClicked);
-    }
+        
+        if (NextEntityButton != null)
+        {
+            NextEntityButton.onClick.RemoveAllListeners();
+            NextEntityButton.onClick.AddListener(OnNextEntityButtonClicked);
+        }
+        
+        // Next Day Button
+        if (NextDayButton != null)
+        {
+            NextDayButton.onClick.RemoveAllListeners();
+            NextDayButton.onClick.AddListener(OnNextDayButtonClicked);
+        }
+        
+        // Save & Exit Button
+        if (SaveExitButton != null)
+        {
+            SaveExitButton.onClick.RemoveAllListeners();
+            SaveExitButton.onClick.AddListener(OnSaveExitClicked);
+        }
+        
+        // İlk durumu ayarla (entity gizli, buttonlar disabled)
+        SetEntityVisibility(false);
     }
 
     // Next Day button
@@ -148,11 +150,14 @@ public class GameManager : MonoBehaviour
     // Save & Exit button
     private void OnSaveExitClicked()
     {
-        // PauseManager'ın kayıt sistemini kullan
-        SaveGameToPauseManager();
-        
-        // Eski kayıt sistemini de koru (geriye dönük uyumluluk için)
+        // Kayıt yap
         SaveGameState();
+        
+        // DungeonManager'ı da kaydet
+        if (DungeonManager.Instance != null)
+        {
+            DungeonManager.Instance.SaveDungeonDatabase();
+        }
         
     #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
@@ -178,6 +183,46 @@ public class GameManager : MonoBehaviour
     }
     
     /// <summary>
+    /// Next Entity button tıklandığında - Entity'yi göster
+    /// </summary>
+    private void OnNextEntityButtonClicked()
+    {
+        if (currentEntity == null)
+        {
+            Debug.LogWarning("⚠️ Gösterilecek entity yok!");
+            return;
+        }
+        
+        // Entity'yi görünür yap
+        SetEntityVisibility(true);
+        
+        // İlk dialogue'ları göster (son dialogue hariç)
+        UpdateEntityUI(currentEntity);
+        
+        Debug.Log($"👁️ Entity gösterildi: {((EntityName)currentEntity.ID)}");
+    }
+    
+    /// <summary>
+    /// Accept button tıklandığında - Dungeon haritasını aç
+    /// </summary>
+    private void OnAcceptButtonClicked()
+    {
+        if (currentEntity == null)
+        {
+            Debug.LogWarning("⚠️ Kabul edilecek entity yok!");
+            return;
+        }
+        
+        Debug.Log($"✅ Entity kabul edildi: {((EntityName)currentEntity.ID)} - Dungeon haritası açılıyor");
+        
+        // Dungeon haritasını aç
+        if (DungeonMapObj != null)
+        {
+            DungeonMapObj.SetActive(true);
+        }
+    }
+    
+    /// <summary>
     /// Reject button tıklandığında
     /// </summary>
     private void OnRejectButtonClicked()
@@ -190,8 +235,8 @@ public class GameManager : MonoBehaviour
         
         Debug.Log($"❌ Entity reddedildi: {((EntityName)currentEntity.ID)}");
         
-        // Bir sonraki entity'ye geç
-        ShowNextEntity();
+        // Son dialogue'u göster ve sonra temizle
+        ShowFinalDialogueAndClear();
     }
     
     /// <summary>
@@ -214,57 +259,59 @@ public class GameManager : MonoBehaviour
         
         Debug.Log($"📋 Entity waitlist'e eklendi: {((EntityName)currentEntity.ID)} (Waitlist: {gameState.waitlistIDs.Count})");
         
+        // Son dialogue'u göster ve sonra temizle
+        ShowFinalDialogueAndClear();
+    }
+    
+    /// <summary>
+    /// Son dialogue'u göster ve belli süre sonra temizle
+    /// </summary>
+    private void ShowFinalDialogueAndClear()
+    {
+        if (currentEntity == null) return;
+        
+        // Son dialogue'u göster (3. dialogue - index 2)
+        if (Dialogue != null && currentEntity.Dialogue != null && currentEntity.Dialogue.Count > 2)
+        {
+            Dialogue.text = currentEntity.Dialogue[currentEntity.Dialogue.Count - 1]; // Son dialogue
+            Debug.Log($"💬 Son dialogue gösteriliyor: {currentEntity.Dialogue[currentEntity.Dialogue.Count - 1].Substring(0, Mathf.Min(30, currentEntity.Dialogue[currentEntity.Dialogue.Count - 1].Length))}...");
+        }
+        
+        // Buttonları devre dışı bırak
+        SetButtonsInteractable(false);
+        
+        // Belli süre sonra temizle ve bir sonraki entity'ye geç
+        StartCoroutine(ClearEntityAfterDelay());
+    }
+    
+    /// <summary>
+    /// Belli süre sonra entity'yi temizle ve bir sonraki entity'ye geç
+    /// </summary>
+    private IEnumerator ClearEntityAfterDelay()
+    {
+        yield return new WaitForSeconds(FINAL_DIALOGUE_DURATION);
+        
+        // Entity'yi gizle
+        SetEntityVisibility(false);
+        
         // Bir sonraki entity'ye geç
         ShowNextEntity();
     }
     
     /// <summary>
     /// Oyun durumunu yükle veya oluştur
-    /// PauseManager sistemi kullanılıyorsa onu kullan, yoksa eski sistemi kullan
+    /// TEK SLOT SİSTEMİ - Sadece Saves klasöründen yükler
     /// </summary>
     public void LoadGameState()
     {
-        // PauseManager sistemi kullanılıyorsa, onu kullan
-        PauseManager pauseManager = FindObjectOfType<PauseManager>();
-        if (pauseManager != null && !string.IsNullOrEmpty(pauseManager.GetCurrentSaveSlot()))
-        {
-            string saveSlot = pauseManager.GetCurrentSaveSlot();
-            string saveFolderPath = Path.Combine(Application.dataPath, "Saves");
-            string gameStatePath = Path.Combine(saveFolderPath, $"GameState_{saveSlot}.json");
-            
-            if (File.Exists(gameStatePath))
-            {
-                try
-                {
-                    string jsonData = File.ReadAllText(gameStatePath);
-                    gameState = JsonUtility.FromJson<GameState>(jsonData);
-                    
-                    if (gameState == null)
-                    {
-                        gameState = new GameState();
-                    }
-                    
-                    // Runtime queue'yu ID'lerden oluştur
-                    RebuildEntityQueueFromIDs();
-                    
-                    Debug.Log($"📂 Oyun durumu yüklendi (PauseManager - Slot {saveSlot}). Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
-                    return;
-                }
-                catch (System.Exception e)
-                {
-                    Debug.LogError($"❌ Oyun durumu yüklenirken hata: {e.Message}");
-                }
-            }
-        }
+        string saveFolderPath = Path.Combine(Application.persistentDataPath, "Saves");
+        string gameStatePath = Path.Combine(saveFolderPath, "GameState.json");
         
-        // Eski sistem - Geriye dönük uyumluluk için
-        string filePath = Path.Combine(Application.dataPath, GAME_STATE_FILE);
-        
-        if (File.Exists(filePath))
+        if (File.Exists(gameStatePath))
         {
             try
             {
-                string jsonData = File.ReadAllText(filePath);
+                string jsonData = File.ReadAllText(gameStatePath);
                 gameState = JsonUtility.FromJson<GameState>(jsonData);
                 
                 if (gameState == null)
@@ -275,7 +322,7 @@ public class GameManager : MonoBehaviour
                 // Runtime queue'yu ID'lerden oluştur
                 RebuildEntityQueueFromIDs();
                 
-                Debug.Log($"📂 Oyun durumu yüklendi (Eski sistem). Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
+                Debug.Log($"📂 Oyun durumu yüklendi (Saves/GameState.json). Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
             }
             catch (System.Exception e)
             {
@@ -288,35 +335,131 @@ public class GameManager : MonoBehaviour
             gameState = new GameState();
             Debug.Log("📝 Yeni oyun durumu oluşturuldu");
         }
+        
+        // Entity Pool'u yükle
+        LoadEntityPool();
     }
     
     /// <summary>
-    /// Oyun durumunu kaydet
-    /// PauseManager sistemi kullanılıyorsa onu kullan, yoksa eski sistemi kullan
+    /// Entity Pool'u yükle veya oluştur
     /// </summary>
-    public void SaveGameState()
+    private void LoadEntityPool()
     {
-        // PauseManager sistemi kullanılıyorsa, onu kullan
-        PauseManager pauseManager = FindObjectOfType<PauseManager>();
-        if (pauseManager != null && !string.IsNullOrEmpty(pauseManager.GetCurrentSaveSlot()))
+        string saveFolderPath = Path.Combine(Application.dataPath, "Saves");
+        string entityPoolPath = Path.Combine(saveFolderPath, ENTITY_POOL_FILE);
+        
+        if (File.Exists(entityPoolPath))
         {
-            // PauseManager.SaveGame() çağrılacak, burada sadece eski sistemi koruyoruz
-            // PauseManager zaten GameState'i kaydediyor
-            Debug.Log("📝 PauseManager sistemi kullanılıyor, SaveGameState atlandı");
+            try
+            {
+                string jsonData = File.ReadAllText(entityPoolPath);
+                entityPool = JsonUtility.FromJson<EntityPool>(jsonData);
+                
+                if (entityPool == null)
+                {
+                    entityPool = new EntityPool();
+                    InitializeEntityPoolFromData();
+                }
+                
+                Debug.Log($"📂 Entity Pool yüklendi: {entityPool.availableEntityIDs.Count} kullanılabilir, {entityPool.usedEntityIDs.Count} kullanılmış");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"❌ Entity Pool yüklenirken hata: {e.Message}");
+                entityPool = new EntityPool();
+                InitializeEntityPoolFromData();
+            }
+        }
+        else
+        {
+            entityPool = new EntityPool();
+            InitializeEntityPoolFromData();
+            SaveEntityPool();
+            Debug.Log("📝 Yeni Entity Pool oluşturuldu");
+        }
+    }
+    
+    /// <summary>
+    /// EntityPool'u entityData'dan başlat - SADECE VAR OLAN ENTITY'LERI EKLE
+    /// </summary>
+    private void InitializeEntityPoolFromData()
+    {
+        if (entityData == null || entityData.entityDataList == null)
+        {
+            Debug.LogError("❌ EntityData ScriptableObject boş! EntityPool başlatılamıyor.");
             return;
         }
         
-        // Eski sistem - Geriye dönük uyumluluk için
+        entityPool.availableEntityIDs.Clear();
+        entityPool.usedEntityIDs.Clear();
+        
+        // SADECE var olan entity'leri ekle (NPC hariç)
+        foreach (var entity in entityData.entityDataList)
+        {
+            if (entity != null && entity.ID != 18) // 18 = NPC
+            {
+                entityPool.availableEntityIDs.Add(entity.ID);
+            }
+        }
+        
+        entityPool.lastUpdateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        
+        Debug.Log($"✅ EntityPool başlatıldı: {entityPool.availableEntityIDs.Count} entity (SADECE var olanlar)");
+    }
+    
+    /// <summary>
+    /// Entity Pool'u kaydet
+    /// </summary>
+    private void SaveEntityPool()
+    {
         try
         {
-            string jsonData = JsonUtility.ToJson(gameState, true);
-            string filePath = Path.Combine(Application.dataPath, GAME_STATE_FILE);
-            File.WriteAllText(filePath, jsonData);
-            Debug.Log("📝 Oyun durumu kaydedildi (Eski sistem)");
+            string saveFolderPath = Path.Combine(Application.dataPath, "Saves");
+            
+            // Saves klasörü yoksa oluştur
+            if (!Directory.Exists(saveFolderPath))
+            {
+                Directory.CreateDirectory(saveFolderPath);
+            }
+            
+            entityPool.lastUpdateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            string jsonData = JsonUtility.ToJson(entityPool, true);
+            string entityPoolPath = Path.Combine(saveFolderPath, ENTITY_POOL_FILE);
+            File.WriteAllText(entityPoolPath, jsonData);
+            
+            Debug.Log($"📝 Entity Pool kaydedildi: {entityPool.availableEntityIDs.Count} kullanılabilir, {entityPool.usedEntityIDs.Count} kullanılmış");
         }
         catch (System.Exception e)
         {
-            Debug.LogError($"❌ Oyun durumu kaydedilirken hata: {e.Message}");
+            Debug.LogError($"❌ Entity Pool kaydedilirken hata: {e.Message}");
+        }
+    }
+    
+    /// <summary>
+    /// Oyun durumunu kaydet - TEK SLOT SİSTEMİ (Saves/GameState.json)
+    /// </summary>
+    public void SaveGameState()
+    {
+        try
+        {
+            string saveFolderPath = Path.Combine(Application.persistentDataPath, "Saves");
+            
+            // Saves klasörü yoksa oluştur
+            if (!Directory.Exists(saveFolderPath))
+            {
+                Directory.CreateDirectory(saveFolderPath);
+                Debug.Log($"📁 Save klasörü oluşturuldu: {saveFolderPath}");
+            }
+            
+            string jsonData = JsonUtility.ToJson(gameState, true);
+            string gameStatePath = Path.Combine(saveFolderPath, "GameState.json");
+            File.WriteAllText(gameStatePath, jsonData);
+            
+            Debug.Log($"📝 GameState kaydedildi: {gameStatePath}");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"❌ GameState kaydedilirken hata: {e.Message}");
         }
     }
     
@@ -338,9 +481,9 @@ public class GameManager : MonoBehaviour
     }
     
     /// <summary>
-    /// ID'ye göre entity bul
+    /// ID'ye göre entity bul (public - DungeonManager için)
     /// </summary>
-    private EntityData GetEntityByID(int entityID)
+    public EntityData GetEntityByID(int entityID)
     {
         if (entityData == null || entityData.entityDataList == null)
             return null;
@@ -378,7 +521,8 @@ public class GameManager : MonoBehaviour
         gameState.waitlistIDs.Clear();
         
         // Yeni entity'ler spawn et (3-5 arası)
-        int newEntityCount = Random.Range(MIN_DAILY_ENTITIES, MAX_DAILY_ENTITIES + 1);
+        int newEntityCount = UnityEngine.Random.Range(MIN_DAILY_ENTITIES, MAX_DAILY_ENTITIES + 1);
+        int addedEntityCount = 0;
         
         for (int i = 0; i < newEntityCount; i++)
         {
@@ -387,30 +531,97 @@ public class GameManager : MonoBehaviour
             {
                 dailyEntityQueue.Enqueue(randomEntity);
                 gameState.dailyEntityIDs.Add(randomEntity.ID);
+                addedEntityCount++;
             }
+            else
+            {
+                // EntityPool bitti!
+                Debug.LogWarning($"⚠️ EntityPool'da yeterli entity yok! ({i}/{newEntityCount} eklendi)");
+                break;
+            }
+        }
+        
+        // Hiç entity eklenemedi mi? (Waitlist de boş, Pool da boş)
+        if (dailyEntityQueue.Count == 0)
+        {
+            Debug.Log("🏁 OYUN SONU! Hiç entity kalmadı.");
+            TriggerGameOver();
+            return;
         }
         
         SaveGameState();
         
-        Debug.Log($"📋 Günlük entity kuyruğu hazırlandı: {waitlistCount} waitlist + {newEntityCount} yeni = {dailyEntityQueue.Count} toplam");
+        Debug.Log($"📋 Günlük entity kuyruğu hazırlandı: {waitlistCount} waitlist + {addedEntityCount} yeni = {dailyEntityQueue.Count} toplam");
     }
     
     /// <summary>
-    /// EntityData'dan random bir entity al
+    /// Oyun sonu tetikle (EntityPool bittiğinde)
+    /// </summary>
+    private void TriggerGameOver()
+    {
+        if (PauseManager.Instance != null)
+        {
+            PauseManager.Instance.ShowGameOver();
+        }
+        else
+        {
+            Debug.LogError("❌ PauseManager bulunamadı! Game Over gösterilemiyor.");
+        }
+    }
+    
+    /// <summary>
+    /// EntityData'dan random bir entity al (SADECE KULLANILMAMIŞ)
     /// </summary>
     private EntityData GetRandomEntityFromData()
     {
         if (entityData == null || entityData.entityDataList == null || entityData.entityDataList.Count == 0)
         {
+            Debug.LogError("❌ Entity ScriptableObject boş!");
             return null;
         }
         
-        int randomIndex = Random.Range(0, entityData.entityDataList.Count);
-        return entityData.entityDataList[randomIndex];
+        // EntityPool kontrolü - BİTTİYSE NULL DÖN
+        if (entityPool == null || !entityPool.HasAvailableEntities())
+        {
+            Debug.LogWarning("🏁 EntityPool bitti! Kullanılabilir entity kalmadı.");
+            return null; // ✅ OYUN SONU - Null dön
+        }
+        
+        // Random kullanılabilir entity ID'si al
+        int randomEntityID = entityPool.GetRandomAvailableEntityID();
+        
+        if (randomEntityID == -1)
+        {
+            Debug.LogError("❌ Entity ID alınamadı!");
+            return null;
+        }
+        
+        // Entity'yi bul
+        EntityData selectedEntity = GetEntityByID(randomEntityID);
+        
+        if (selectedEntity == null)
+        {
+            Debug.LogError($"❌ Entity bulunamadı: ID {randomEntityID} - EntityPool'dan kaldırılıyor ve tekrar deneniyor...");
+            
+            // ✅ Bu ID entityData'da yok, EntityPool'dan kaldır
+            entityPool.availableEntityIDs.Remove(randomEntityID);
+            SaveEntityPool();
+            
+            // ✅ Tekrar dene (recursive)
+            return GetRandomEntityFromData();
+        }
+        
+        // Entity'yi kullanılmış olarak işaretle
+        entityPool.MarkEntityAsUsed(randomEntityID);
+        SaveEntityPool();
+        
+        Debug.Log($"🎲 Entity seçildi (havuzdan): {((EntityName)selectedEntity.ID)} - Kalan: {entityPool.availableEntityIDs.Count}");
+        
+        return selectedEntity;
     }
     
     /// <summary>
-    /// Bir sonraki entity'yi göster
+    /// Bir sonraki entity'yi HAZIRLA (henüz gösterme)
     /// </summary>
     private void ShowNextEntity()
     {
@@ -424,35 +635,55 @@ public class GameManager : MonoBehaviour
                 gameState.dailyEntityIDs.RemoveAt(0);
             }
             SaveGameState();
-            DisplayEntity(currentEntity);
+            
+            // Entity'yi arka planda hazırla ama GİZLE
+            Dungeon.SetSelectedEntity(currentEntity);
+            ResetDialogueIndex();
+            
+            // Entity'yi gizle, Next button'u aktif et
+            SetEntityVisibility(false);
+            
+            Debug.Log($"✅ Entity hazırlandı: {((EntityName)currentEntity.ID)} - Next button'a basarak gösterebilirsiniz");
         }
         else
         {
+            // Kuyruk boş - EntityPool da boş mu kontrol et
+            if (entityPool != null && !entityPool.HasAvailableEntities())
+            {
+                Debug.LogWarning("🏁 Kuyruk boş VE EntityPool boş! Game Over.");
+                TriggerGameOver();
+                return;
+            }
+            
             // Kuyruk boş, gün sonu geç
             Debug.Log("📅 Günlük entity kuyruğu boş. Gün sonu geçilebilir.");
-            EndOfDayObj.SetActive(true);
+            if (EndOfDayObj != null)
+            {
+                EndOfDayObj.SetActive(true);
+            }
             currentEntity = null;
             ClearEntityDisplay();
         }
     }
     
     /// <summary>
-    /// Entity'yi ekranda göster
+    /// Entity'yi ekranda göster (ARTIK KULLANILMIYOR - ShowNextEntity kullanın)
     /// </summary>
     private void DisplayEntity(EntityData entity)
     {
-        if (entity == null) return;
+        if (entity == null)
+        {
+            Debug.LogWarning("⚠️ DisplayEntity: Entity null!");
+            return;
+        }
+        
+        // Yeni entity gösterildiğinde dialogue index'ini sıfırla
+        ResetDialogueIndex();
         
         // Dungeon.selectedEntity'ye ata
         Dungeon.SetSelectedEntity(entity);
         
-        // Görselleri güncelle
-        UpdateEntityVisuals(entity);
-        
-        // UI'yi güncelle
-        UpdateEntityUI(entity);
-        
-        Debug.Log($"👁️ Entity gösteriliyor: {((EntityName)entity.ID)} ({dailyEntityQueue.Count} kalan)");
+        Debug.Log($"👁️ Entity hazırlandı (gizli): {((EntityName)entity.ID)} (Kalan: {dailyEntityQueue.Count})");
     }
     
     /// <summary>
@@ -465,7 +696,7 @@ public class GameManager : MonoBehaviour
         if (NameOrigin != null) NameOrigin.text = "";
         if (Element != null) Element.text = "";
         if (DangerLevel != null) DangerLevel.text = "";
-        if (SinRecord != null) SinRecord.text = "";
+        if (Dialogue != null) Dialogue.text = "";
     }
     
     /// <summary>
@@ -485,14 +716,24 @@ public class GameManager : MonoBehaviour
         // Yeni günlük entity'leri hazırla
         PrepareDailyEntities();
         
+        // ✅ Eğer PrepareDailyEntities game over tetiklediyse, devam etme
+        if (dailyEntityQueue.Count == 0)
+        {
+            Debug.LogWarning("⚠️ Yeni gün entity'leri hazırlanamadı. EntityPool boş olabilir.");
+            return; // Daha fazla işlem yapma
+        }
+        
         // UI güncellemeleri
         UpdateDayUI();
         
-        // PauseManager'ın kayıt sistemini kullan
-        SaveGameToPauseManager();
-        
-        // Eski kayıt sistemini de koru (geriye dönük uyumluluk için)
+        // Kayıt yap
         SaveGameState();
+        
+        // DungeonManager'ı da kaydet
+        if (DungeonManager.Instance != null)
+        {
+            DungeonManager.Instance.SaveDungeonDatabase();
+        }
         
         // İlk entity'yi göster
         ShowNextEntity();
@@ -523,7 +764,7 @@ public class GameManager : MonoBehaviour
         }
         
         // Rastgele bir entity seç
-        int randomIndex = Random.Range(0, entityData.entityDataList.Count);
+        int randomIndex = UnityEngine.Random.Range(0, entityData.entityDataList.Count);
         EntityData selectedEntity = entityData.entityDataList[randomIndex];
         
         // Dungeon.selectedEntity'ye ata
@@ -607,38 +848,128 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void UpdateEntityUI(EntityData entity)
     {
-        // Name ve Origin - aynı satırda
-        if (NameOrigin != null)
+        if (entity == null)
         {
-            string nameText = entity.Name.ToString();
-            string originText = !string.IsNullOrEmpty(entity.Origin) ? entity.Origin : "Unknown";
-            NameOrigin.text = $"{nameText} - {originText}";
+            Debug.LogWarning("⚠️ UpdateEntityUI: Entity null!");
+            return;
         }
         
-        // Element
-        if (Element != null)
+        // Dialogue göster (liste varsa)
+        if (Dialogue != null)
         {
-            Element.text = entity.Element.ToString();
+            Dialogue.text = GetRandomDialogue(entity);
         }
         
-        // DangerLevel
-        if (DangerLevel != null)
+        // Diğer UI elementleri buraya eklenebilir
+        // if (NameOrigin != null) NameOrigin.text = ...
+        // if (Element != null) Element.text = ...
+    }
+    
+    /// <summary>
+    /// Entity'nin ilk dialogue'larını birleştirip döndür (SON DIALOGUE HARİÇ)
+    /// </summary>
+    private string GetRandomDialogue(EntityData entity)
+    {
+        if (entity == null)
         {
-            DangerLevel.text = entity.DangerLevel.ToString();
+            return "...";
         }
         
-        // SinRecords - liste halinde, her bir kayıt \n ile ayrılmış
-        if (SinRecord != null)
+        // Dialogue listesi var mı ve boş değil mi kontrol et
+        if (entity.Dialogue != null && entity.Dialogue.Count > 0)
         {
-            if (entity.SinRecords != null && entity.SinRecords.Count > 0)
+            // ===== İLK DIALOGUE'LARI BİRLEŞTİR (SON HARİÇ) =====
+            string allDialogues = "";
+            
+            // Son dialogue hariç tüm dialogue'ları birleştir
+            int dialogueCount = entity.Dialogue.Count - 1; // Son dialogue hariç
+            
+            for (int i = 0; i < dialogueCount; i++)
             {
-                // Tüm kayıtları \n ile birleştir
-                SinRecord.text = string.Join("\n", entity.SinRecords);
+                allDialogues += entity.Dialogue[i];
+                
+                // Son dialogue değilse yeni satır ekle
+                if (i < dialogueCount - 1)
+                {
+                    allDialogues += "\n\n"; // İki satır boşluk bırak
+                }
             }
-            else
+            
+            return allDialogues;
+        }
+        
+        // Dialogue yoksa varsayılan metin
+        return $"{((EntityName)entity.Name)} stands silently, waiting...";
+    }
+    
+    /// <summary>
+    /// Dialogue index'ini sıfırla (yeni entity gösterildiğinde)
+    /// </summary>
+    private void ResetDialogueIndex()
+    {
+        currentDialogueIndex = 0;
+    }
+    
+    /// <summary>
+    /// Entity görünürlüğünü ayarla
+    /// </summary>
+    private void SetEntityVisibility(bool visible)
+    {
+        isEntityVisible = visible;
+        
+        // Entity görselleri
+        if (EntityImage != null)
+        {
+            EntityImage.SetActive(visible);
+        }
+        
+        if (EntityInfoImage != null)
+        {
+            EntityInfoImage.SetActive(visible);
+        }
+        
+        // Dialogue
+        if (!visible)
+        {
+            if (Dialogue != null) Dialogue.text = "";
+        }
+        else
+        {
+            // Visible olduğunda ilk dialogue'ları göster
+            if (currentEntity != null)
             {
-                SinRecord.text = "No sin records";
+                UpdateEntityVisuals(currentEntity);
             }
+        }
+        
+        // Button'ları ayarla
+        SetButtonsInteractable(visible);
+        
+        // Next button tam tersi (entity gizliyken aktif)
+        if (NextEntityButton != null)
+        {
+            NextEntityButton.interactable = !visible;
+        }
+    }
+    
+    /// <summary>
+    /// Reject/Accept/Waitlist button'larını aktif/pasif yap
+    /// </summary>
+    private void SetButtonsInteractable(bool interactable)
+    {
+        if (RejectButton != null)
+        {
+            RejectButton.interactable = interactable;
+        }
+        
+        if (AcceptButton != null)
+        {
+            AcceptButton.interactable = interactable;
+        }
+        
+        if (WaitlistButton != null)
+        {
+            WaitlistButton.interactable = interactable;
         }
     }
     
@@ -680,8 +1011,8 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void OnEntityPlaced()
     {
-        // Bir sonraki entity'ye geç
-        ShowNextEntity();
+        // Son dialogue'u göster ve sonra temizle
+        ShowFinalDialogueAndClear();
     }
     
     /// <summary>
@@ -701,23 +1032,55 @@ public class GameManager : MonoBehaviour
     }
     private IEnumerator InitializeWithDelay()
     {
+        // Save lokasyonunu göster (DEBUG)
+        string saveLocation = Path.Combine(Application.persistentDataPath, "Saves");
+        Debug.Log($"💾 SAVE LOKASYONU: {saveLocation}");
+        
         // DungeonManager'ın başlamasını bekle
         while (DungeonManager.Instance == null)
         {
             yield return null;
         }
         
-        // Oyun durumunu yükle veya oluştur
-        LoadGameState();
+        bool isNewGame = false;
         
-        // Eğer günlük entity kuyruğu boşsa, yeni entity'ler hazırla
-        if (dailyEntityQueue.Count == 0)
+        // Bekleyen kayıt verisi varsa yükle (PauseManager'dan geliyorsa)
+        if (PendingSaveData.pendingSaveData != null)
         {
-            PrepareDailyEntities();
+            PauseManager.LoadPendingSaveData();
+        }
+        else if (PendingSaveData.shouldStartNewGame)
+        {
+            // Yeni oyun başlatılacak (içinde ShowNextEntity() çağrılacak)
+            StartNewGame();
+            PendingSaveData.shouldStartNewGame = false;
+            isNewGame = true;
+        }
+        else
+        {
+            // Eski sistem - sadece geriye dönük uyumluluk için
+            LoadGameState();
         }
         
-        // İlk entity'yi göster (eğer varsa)
-        ShowNextEntity();
+        // ✅ ENTITY POOL KONTROLÜ (OYUN BAŞINDA)
+        if (!isNewGame && !CheckEntityPoolAvailability())
+        {
+            Debug.LogWarning("🏁 EntityPool boş! Oyun başlatılamıyor, Game Over gösteriliyor.");
+            yield break; // Daha fazla başlatma yapma
+        }
+        
+        // Eğer yeni oyun DEĞİLSE ve günlük entity kuyruğu boşsa, entity'ler hazırla
+        if (!isNewGame)
+        {
+            // Eğer günlük entity kuyruğu boşsa, yeni entity'ler hazırla
+            if (dailyEntityQueue.Count == 0)
+            {
+                PrepareDailyEntities();
+            }
+            
+            // İlk entity'yi göster (eğer varsa) - Sadece yeni oyun DEĞİLSE
+            ShowNextEntity();
+        }
         
         // UI güncellemeleri
         UpdateDayUI();
@@ -725,6 +1088,45 @@ public class GameManager : MonoBehaviour
         
         // Button event'lerini bağla
         SetupButtons();
+        
+        Debug.Log("✅ GameManager başlatıldı - Entity yüklendi");
+    }
+    
+    /// <summary>
+    /// EntityPool müsaitlik kontrolü - Boşsa Game Over göster
+    /// </summary>
+    private bool CheckEntityPoolAvailability()
+    {
+        // EntityPool null veya boş mu?
+        if (entityPool == null || !entityPool.HasAvailableEntities())
+        {
+            Debug.LogError("❌ ENTITY POOL BOŞ! Oyun başlatılamıyor.");
+            
+            // PauseManager hazır olana kadar bekle
+            StartCoroutine(ShowGameOverWhenReady());
+            
+            return false; // Pool boş
+        }
+        
+        return true; // Pool dolu, devam edilebilir
+    }
+    
+    /// <summary>
+    /// PauseManager hazır olduğunda Game Over göster
+    /// </summary>
+    private IEnumerator ShowGameOverWhenReady()
+    {
+        // PauseManager'ın başlamasını bekle
+        while (PauseManager.Instance == null)
+        {
+            yield return null;
+        }
+        
+        // Küçük bir gecikme (UI'nin hazır olması için)
+        yield return new WaitForSeconds(0.5f);
+        
+        // Game Over göster
+        TriggerGameOver();
     }
     
     /// <summary>
@@ -746,30 +1148,41 @@ public class GameManager : MonoBehaviour
         gameState.dailyEntityIDs.Clear();
         gameState.waitlistIDs.Clear();
         
+        // Entity Pool'u sıfırla - SADECE VAR OLAN ENTITY'LERI EKLE
+        entityPool = new EntityPool();
+        InitializeEntityPoolFromData();
+        SaveEntityPool();
+        
         // Entity kuyruğunu temizle
         dailyEntityQueue.Clear();
         currentEntity = null;
         
+        // DungeonManager'ı da sıfırla
+        if (DungeonManager.Instance != null)
+        {
+            DungeonManager.Instance.StartNewGame();
+        }
+        
         // Yeni günlük entity'leri hazırla
         PrepareDailyEntities();
+        
+        // İlk entity'yi göster (ÖNEMLİ!)
+        ShowNextEntity();
         
         // UI güncellemeleri
         UpdateDayUI();
         UpdateAverageStabilityUI();
         
-        // PauseManager'ın kayıt sistemini kullan
-        // Eğer pendingSaveSlot varsa onu kullan, yoksa yeni oluştur
-        PauseManager pauseManager = FindObjectOfType<PauseManager>();
-        if (pauseManager != null)
+        // Kayıt yap
+        SaveGameState();
+        
+        // DungeonManager'ı da kaydet
+        if (DungeonManager.Instance != null)
         {
-            if (!string.IsNullOrEmpty(PendingSaveData.pendingSaveSlot))
-            {
-                pauseManager.SetCurrentSaveSlot(PendingSaveData.pendingSaveSlot);
-            }
-            pauseManager.SaveGame();
+            DungeonManager.Instance.SaveDungeonDatabase();
         }
         
-        Debug.Log("🆕 Yeni oyun başlatıldı!");
+        Debug.Log($"🆕 Yeni oyun başlatıldı! Entity havuzu: {entityPool.availableEntityIDs.Count} kullanılabilir entity");
     }
     
     /// <summary>
@@ -796,6 +1209,9 @@ public class GameManager : MonoBehaviour
         // Runtime queue'yu ID'lerden oluştur
         RebuildEntityQueueFromIDs();
         
+        // Entity Pool'u yükle
+        LoadEntityPool();
+        
         // UI güncellemeleri
         UpdateDayUI();
         UpdateAverageStabilityUI();
@@ -810,19 +1226,41 @@ public class GameManager : MonoBehaviour
     }
     
     /// <summary>
-    /// PauseManager'ın kayıt sistemini kullanarak oyunu kaydet
+    /// Entity Pool'u al (PauseManager için)
     /// </summary>
-    private void SaveGameToPauseManager()
+    public EntityPool GetEntityPool()
     {
-        PauseManager pauseManager = FindObjectOfType<PauseManager>();
-        if (pauseManager != null)
-        {
-            pauseManager.SaveGame();
-            Debug.Log("💾 Oyun PauseManager ile kaydedildi");
-        }
-        else
-        {
-            Debug.LogWarning("⚠️ PauseManager bulunamadı! Oyun kaydedilemedi.");
-        }
+        return entityPool;
     }
+    
+    /// <summary>
+    /// Entity Pool'u set et (PauseManager için)
+    /// </summary>
+    public void SetEntityPool(EntityPool newEntityPool)
+    {
+        if (newEntityPool == null)
+        {
+            Debug.LogWarning("⚠️ EntityPool null! Yeni pool oluşturuluyor...");
+            entityPool = new EntityPool();
+            InitializeEntityPoolFromData();
+            SaveEntityPool();
+            return;
+        }
+        
+        entityPool = newEntityPool;
+        
+        // ✅ Eğer pool boşsa (ilk yükleme) entityData'dan başlat
+        if (entityPool.availableEntityIDs == null || entityPool.availableEntityIDs.Count == 0)
+        {
+            if (entityPool.usedEntityIDs == null || entityPool.usedEntityIDs.Count == 0)
+            {
+                Debug.LogWarning("⚠️ EntityPool boş! EntityData'dan başlatılıyor...");
+                InitializeEntityPoolFromData();
+                SaveEntityPool();
+            }
+        }
+        
+        Debug.Log($"📂 EntityPool yüklendi: {entityPool.availableEntityIDs.Count} kullanılabilir, {entityPool.usedEntityIDs.Count} kullanılmış");
+    }
+    
 }

@@ -4,14 +4,6 @@
 TagManager:
   serializedVersion: 2
   tags:
-  - InfernalBeings
-  - AquaEntities
-  - AerialSpirits
-  - ShadowUndead
-  - NatureSpirits
-  - CelestialBeings
-  - EarthbornTitans
-  - ChaosAncientBeasts
   - DungeonMap
   layers:
   - Default

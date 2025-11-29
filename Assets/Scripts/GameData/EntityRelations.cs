@@ -2,6 +2,74 @@ using System.Collections.Generic;
 
 public static class EntityRelations
 {
+    /// <summary>
+    /// İki entity'nin arkadaş olup olmadığını kontrol et
+    /// </summary>
+    public static bool AreFriends(int entityID1, int entityID2)
+    {
+        if (Friends.ContainsKey(entityID1) && Friends[entityID1].Contains(entityID2))
+        {
+            return true;
+        }
+        
+        if (Friends.ContainsKey(entityID2) && Friends[entityID2].Contains(entityID1))
+        {
+            return true;
+        }
+        
+        return false;
+    }
+    
+    /// <summary>
+    /// İki entity'nin düşman olup olmadığını kontrol et
+    /// Gender NPC olanlar otomatik olarak Enemies listesindeki NPC'lerle düşman olur
+    /// </summary>
+    public static bool AreEnemies(int entityID1, int entityID2, EntityData entity1 = null, EntityData entity2 = null)
+    {
+        // Normal düşman kontrolü
+        if (Enemies.ContainsKey(entityID1) && Enemies[entityID1].Contains(entityID2))
+        {
+            return true;
+        }
+        
+        if (Enemies.ContainsKey(entityID2) && Enemies[entityID2].Contains(entityID1))
+        {
+            return true;
+        }
+        
+        // NPC özel kontrol: Gender NPC olanlar, Enemies listesinde NPC olanlarla düşman
+        if (entity1 != null && entity2 != null)
+        {
+            // Entity1 Gender NPC ise ve Entity2 Enemy listesinde NPC varsa
+            if (entity1.Gender == Gender.Npc && entity1.Enemies != null)
+            {
+                foreach (EntityName enemyName in entity1.Enemies)
+                {
+                    // Eğer düşman listesinde NPC varsa ve entity2 de NPC ise
+                    if (enemyName == EntityName.Npc && entity2.Gender == Gender.Npc)
+                    {
+                        return true;
+                    }
+                }
+            }
+            
+            // Entity2 Gender NPC ise ve Entity1 Enemy listesinde NPC varsa
+            if (entity2.Gender == Gender.Npc && entity2.Enemies != null)
+            {
+                foreach (EntityName enemyName in entity2.Enemies)
+                {
+                    // Eğer düşman listesinde NPC varsa ve entity1 de NPC ise
+                    if (enemyName == EntityName.Npc && entity1.Gender == Gender.Npc)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        
+        return false;
+    }
+    
     public static readonly Dictionary<int, List<int>> Friends = new Dictionary<int, List<int>>()
     {
         { 0, new List<int>{ 9, 1, 3 } },

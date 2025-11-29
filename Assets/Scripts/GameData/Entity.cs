@@ -36,19 +36,22 @@ public class EntityData
     [SerializeField] internal Sprite Image;
 
     [SerializeField] internal EntityName Name;
-    [SerializeField] internal string Origin;
-
-
-     [SerializeField] internal ElementName Element; 
-
-    [SerializeField] internal DangerLevel DangerLevel;
-    [SerializeField] internal BehaviorType BehaviorType;
 
 
 
-    [SerializeField] internal List<DungeonLocation> DungeonLocation;
+    [SerializeField] internal Gender Gender;
 
-    [SerializeField] internal List<string> SinRecords = new List<string>();
+    [SerializeField] internal List<DungeonLocation> BestZone;
+    [SerializeField] internal List<DungeonLocation> AcceptableZones;
+    [SerializeField] internal List<DungeonLocation> ForbiddenZones;
+
+    [SerializeField] internal List<EntityName> Friends;
+    [SerializeField] internal List<EntityName> Enemies;
+
+    [SerializeField] internal List<string> Connection = new List<string>();
+    [SerializeField] internal List<string> BookInfo = new List<string>();
+    [SerializeField] internal List<string> Notes = new List<string>();
+
     [SerializeField] internal List<string> Dialogue = new List<string>();
     
 }

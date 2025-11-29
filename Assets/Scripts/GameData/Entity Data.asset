@@ -14,204 +14,293 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityDataList:
   - ID: 0
-    Image: {fileID: 21300000, guid: 2739cffa0f30a401081f9127e43dce4d, type: 3}
+    Image: {fileID: 21300000, guid: 37306374cc2b0440e8cd2b563286288c, type: 3}
     Name: 0
-    Origin: none
-    Element: 0
-    DangerLevel: 2
-    BehaviorType: 0
-    DungeonLocation: 00000000
-    SinRecords:
-    - Defiance of Heaven
-    - Corruption of Mortals
+    Gender: 1
+    BestZone: 05000000
+    AcceptableZones: 0400000003000000
+    ForbiddenZones: 01000000
+    Friends: 0d000000
+    Enemies: 0f00000010000000
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - "\u2026So you are the one who commands this place. Your presence is loud\u2026
+      louder than these walls, louder than the others hiding in their pits."
+    - "I feel Tenebris calling. \u0130t is a place shaped from real darkness, not
+      the thin shadows around your feet.  Beware the bright rooms, [PlayerName].
+      Aurum\u2019s golden pulse breaks beings like me. And the fire chambers\u2026
+      Ashpit, Ashvault\u2026 they would peel me apart grain by grain."
+    - "So this is where you decide to put me\u2026 Your choice reveals more about
+      you than you think."
   - ID: 1
-    Image: {fileID: 21300000, guid: be5a59f7cf365488ea289e51261df089, type: 3}
+    Image: {fileID: 21300000, guid: de8030bae6ec24bd5a54ee84b276841d, type: 3}
     Name: 1
-    Origin: none
-    Element: 0
-    DangerLevel: 0
-    BehaviorType: 1
-    DungeonLocation: 00000000
-    SinRecords:
-    - Defiance of Heaven
-    - Corruption of Mortals
+    Gender: 0
+    BestZone: 
+    AcceptableZones: 
+    ForbiddenZones: 
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - I need a home. or a grave...
+    - Where will you place a creature like me?
+    - Here? Interesting choice.
   - ID: 2
-    Image: {fileID: 21300000, guid: 79bface34282942909f6aa4b7f5e2efc, type: 3}
+    Image: {fileID: 21300000, guid: d445d5d57a7b247f7ac07eb6a792367e, type: 3}
     Name: 2
-    Origin: none
-    Element: 0
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 00000000
-    SinRecords:
-    - Defiance of Heaven
+    Gender: 3
+    BestZone: 
+    AcceptableZones: 
+    ForbiddenZones: 
+    Friends: 
+    Enemies: 
+    Connection:
+    - he is the warden like sheriff. he will control you
+    BookInfo: []
+    Notes: []
+    Dialogue: []
   - ID: 3
-    Image: {fileID: 21300000, guid: be5a59f7cf365488ea289e51261df089, type: 3}
+    Image: {fileID: 21300000, guid: e6ff18c08eb2040e8bf9f90e367deb76, type: 3}
     Name: 3
-    Origin: none
-    Element: 0
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 00000000
-    SinRecords:
-    - Defiance of Heaven
+    Gender: 1
+    BestZone: 05000000
+    AcceptableZones: 040000000300000002000000
+    ForbiddenZones: 0100000000000000
+    Friends: 0e000000
+    Enemies: 10000000
+    Connection:
+    - he is the warden like sheriff. he will control you
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - "\"So this is your prison\u2026 strange, shifting, full of echoes. Some halls
+      feel calm like Hush, Tenebris. But your walls cannot hold me for long, unless
+      you understand where to place me.\""
+    - "\"I do not\u2026 blame you, [Player Name]. You are still learning.\""
+    - "I always hear you\u2026 even when you don\u2019t speak."
   - ID: 4
-    Image: {fileID: 21300000, guid: 2739cffa0f30a401081f9127e43dce4d, type: 3}
-    Name: 4
-    Origin: none
-    Element: 1
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 01000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 5
-    Image: {fileID: 21300000, guid: 79bface34282942909f6aa4b7f5e2efc, type: 3}
+    Image: {fileID: 21300000, guid: b9c561235221c46a79146b0f2db098c1, type: 3}
     Name: 5
-    Origin: none
-    Element: 1
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 01000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 6
-    Image: {fileID: 21300000, guid: be5a59f7cf365488ea289e51261df089, type: 3}
+    Gender: 3
+    BestZone: 
+    AcceptableZones: 
+    ForbiddenZones: 
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo:
+    - handsome, elegant, calm as moonlight on ice.
+    Notes:
+    - "\"Kal\u2019en was the last to remain, forced to watch his mother, father,
+      siblings, guardians \u2014 all melt into light and vanish.  He tried to follow
+      them into the rebirth pool, but nothing happened.\""
+    Dialogue:
+    - They call me Killer frost. But you can also call me Kal'en
+    - Winter is not coming.... Yet
+    - I can respect that.
+  - ID: 5
+    Image: {fileID: 21300000, guid: 758257a35c3224f439163b8bbeabba88, type: 3}
     Name: 6
-    Origin: none
-    Element: 1
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 01000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 7
-    Image: {fileID: 21300000, guid: 79bface34282942909f6aa4b7f5e2efc, type: 3}
+    Gender: 1
+    BestZone: 
+    AcceptableZones: 
+    ForbiddenZones: 
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - They told me to here is the best place i can live
+    - I have too many enemies. Just give me home.
+    - "Here, though\u2026 I can remain solid."
+  - ID: 6
+    Image: {fileID: 21300000, guid: 3893521b0b0704444b3b60b86669e4b1, type: 3}
     Name: 7
-    Origin: none
-    Element: 2
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 02000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 8
-    Image: {fileID: 21300000, guid: 2739cffa0f30a401081f9127e43dce4d, type: 3}
+    Gender: 2
+    BestZone: 05000000
+    AcceptableZones: 
+    ForbiddenZones: 000000000300000002000000
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - "\"Oh, [PlayerName]\u2026 relax. I only unmade one corridor on my way here.
+      It wasn\u2019t important.\""
+    - "\"If I suddenly disappear, don\u2019t panic. It means I remembered I shouldn\u2019t
+      exist.\u201D\""
+    - "\"I don\u2019t bite, by the way. I subtract.\""
+  - ID: 7
+    Image: {fileID: 21300000, guid: 5928fdcff942b4919b564945f1c7fa18, type: 3}
     Name: 8
-    Origin: none
-    Element: 2
-    DangerLevel: 1
-    BehaviorType: 0
-    DungeonLocation: 02000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 9
-    Image: {fileID: 21300000, guid: be5a59f7cf365488ea289e51261df089, type: 3}
+    Gender: 1
+    BestZone: 0300000000000000
+    AcceptableZones: 04000000
+    ForbiddenZones: 050000000100000002000000
+    Friends: 
+    Enemies: 
+    Connection:
+    - Loves Rhelia
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - '"So now you know me, [PlayerName]. I work with what endures. "'
+    - Is Rhelia around? She is the only one I can tolerate.
+    - "Choose my place carefully\u2026 or I may begin carving from the wrong material."
+  - ID: 8
+    Image: {fileID: 21300000, guid: 4856e3e96b2b142869309a6617c1b9df, type: 3}
     Name: 9
-    Origin: none
-    Element: 3
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 03000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 10
-    Image: {fileID: 21300000, guid: 79bface34282942909f6aa4b7f5e2efc, type: 3}
+    Gender: 1
+    BestZone: 01000000
+    AcceptableZones: 04000000
+    ForbiddenZones: 0500000003000000
+    Friends: 0f000000
+    Enemies: 0c000000070000001100000000000000
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - '"So now you know me, [PlayerName]. I work with what endures. "'
+    - Is Rhelia around? She is the only one I can tolerate.
+    - "Choose my place carefully\u2026 or I may begin carving from the wrong material."
+  - ID: 9
+    Image: {fileID: 21300000, guid: 884a8b0a0200d471ca4b444271b88975, type: 3}
     Name: 10
-    Origin: none
-    Element: 3
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 03000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 11
-    Image: {fileID: 21300000, guid: be5a59f7cf365488ea289e51261df089, type: 3}
+    Gender: 2
+    BestZone: 0100000005000000
+    AcceptableZones: 04000000
+    ForbiddenZones: 000000000300000002000000
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - Hey [PlayerName]
+    - where will you place a being who does not stand in one world at a time?
+    - Manifesting ? [PlayerName]
+  - ID: 10
+    Image: {fileID: 21300000, guid: 336a11fdaa8b441489228c10a3062644, type: 3}
     Name: 11
-    Origin: none
-    Element: 3
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 03000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 12
-    Image: {fileID: 21300000, guid: 2739cffa0f30a401081f9127e43dce4d, type: 3}
+    Gender: 2
+    BestZone: 0000000002000000
+    AcceptableZones: 0500000003000000
+    ForbiddenZones: 
+    Friends: 00000000
+    Enemies: 12000000
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - Ashpit, Veles, Tenebris I know this place very well....
+    - '"where will you throw me? Choose well. Do not foget fire can serve, or fire
+      can escape."'
+    - I can survive there, but only for a short time.
+  - ID: 11
+    Image: {fileID: 21300000, guid: 9b388704dd5b84f4c99a7f0bca5c5da2, type: 3}
     Name: 12
-    Origin: none
-    Element: 4
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 04000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 13
-    Image: {fileID: 21300000, guid: 79bface34282942909f6aa4b7f5e2efc, type: 3}
+    Gender: 0
+    BestZone: 03000000
+    AcceptableZones: 04000000
+    ForbiddenZones: 05000000000000000200000001000000
+    Friends: 08000000
+    Enemies: 
+    Connection:
+    - Moric
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - "Ah\u2026 you have Moric somewhere in this place, don\u2019t you?"
+    - "\"Most creatures fear bone and rot being close together\u2026 but we have
+      known each other longer than these halls have had names.\""
+    - '"Treat him well. He is one of the few things in existence I would not consume."'
+  - ID: 12
+    Image: {fileID: 21300000, guid: 941bd97beb4ce41c1964e5f158fa2223, type: 3}
     Name: 13
-    Origin: none
-    Element: 4
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 04000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 14
-    Image: {fileID: 21300000, guid: be5a59f7cf365488ea289e51261df089, type: 3}
+    Gender: 2
+    BestZone: 01000000
+    AcceptableZones: 050000000400000003000000
+    ForbiddenZones: 0200000000000000
+    Friends: 03000000
+    Enemies: 12000000
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - I hate Tenebris, Veles [PlayerName]
+    - "But Hush\u2026 Hush is perfect."
+    - You made a careful choice, [PlayerName]
+  - ID: 13
+    Image: {fileID: 21300000, guid: 10684dd09a6bc47f1bc51eb0e62e42a3, type: 3}
     Name: 14
-    Origin: none
-    Element: 4
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 04000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 15
-    Image: {fileID: 21300000, guid: 2739cffa0f30a401081f9127e43dce4d, type: 3}
+    Gender: 1
+    BestZone: 00000000
+    AcceptableZones: 040000000300000002000000
+    ForbiddenZones: 0100000005000000
+    Friends: 
+    Enemies: 0d000000
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - Your prison smells of ash, rot, gold, and shadow.
+    - "\"The gold hum shatters my focus. And Ashvault\u2026 that place is not for
+      bone. It melts warriors into nothing.\""
+  - ID: 14
+    Image: {fileID: 21300000, guid: c67e01e4b14a94d139fdccf53f91d1a2, type: 3}
     Name: 15
-    Origin: none
-    Element: 5
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 05000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 16
-    Image: {fileID: 21300000, guid: 79bface34282942909f6aa4b7f5e2efc, type: 3}
+    Gender: 1
+    BestZone: 02000000
+    AcceptableZones: 000000000400000003000000
+    ForbiddenZones: 0500000001000000
+    Friends: 0e000000
+    Enemies: 000000000d000000
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - "\"I am Varkhan \u2014 heart of collapsed mountains, breath of ancient fire.
+      Your prison trembles under my weight\u2026 it knows what I am made of.\""
+    - "\"this is your first trial. Can you place a living volcano\u2026 without letting
+      it erupt?\""
+    - "\"You avoided mistakes. For now\u2026 I stay contained.\""
+  - ID: 15
+    Image: {fileID: 21300000, guid: d0e65693078a64a03b54ebea009e1562, type: 3}
     Name: 16
-    Origin: none
-    Element: 5
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 05000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 17
-    Image: {fileID: 21300000, guid: be5a59f7cf365488ea289e51261df089, type: 3}
+    Gender: 2
+    BestZone: 
+    AcceptableZones: 
+    ForbiddenZones: 
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo:
+    - Needs to be placed in 2 gate dungeons
+    Notes: []
+    Dialogue:
+    - Yes. Two perspectives. One frame.
+    - You may address us as Veraxil
+    - "\"This location\u2026 acceptable.\""
+  - ID: 16
+    Image: {fileID: 21300000, guid: 4f5cd58e94838430a8e853d95e1ba2df, type: 3}
     Name: 17
-    Origin: none
-    Element: 5
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 05000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 18
-    Image: {fileID: 21300000, guid: be5a59f7cf365488ea289e51261df089, type: 3}
-    Name: 18
-    Origin: none
-    Element: 7
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 07000000
-    SinRecords:
-    - Defiance of Heaven
-  - ID: 19
-    Image: {fileID: 21300000, guid: 2739cffa0f30a401081f9127e43dce4d, type: 3}
-    Name: 19
-    Origin: none
-    Element: 7
-    DangerLevel: 1
-    BehaviorType: 2
-    DungeonLocation: 07000000
-    SinRecords:
-    - Defiance of Heaven
+    Gender: 0
+    BestZone: 01000000
+    AcceptableZones: 04000000
+    ForbiddenZones: 05000000000000000300000002000000
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - "I came here to kill Khor\u2019Vak"
+    - Put me the place where he lives
+    - "\"it isn\u2019t your prison. It\u2019s me deciding what song you deserve.\""

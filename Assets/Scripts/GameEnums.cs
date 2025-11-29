@@ -3,15 +3,17 @@ using System.Collections.Generic;
 // Element tipleri
 public enum DungeonLocation
 {
-    InfernalBeings,
-    AquaEntities,
-    AerialSpirits,
-    ShadowUndead,
-    NatureSpirits,
-    CelestialBeings,
-    EarthbornTitans,
-    ChaosAncientBeasts 
+   Ashpit,
+   Aurum,
+   Ashvault,
+   Veles,
+   Hush,
+   Tenebris
 }
+
+
+
+
 
 public enum ElementName
 {
@@ -27,12 +29,14 @@ public enum ElementName
 
 
 // Tehlik seviyeleri
-public enum DangerLevel
+public enum Gender
 {
-    A,
-    B,
-    C,
-    D
+    Female,
+    Male,
+    Npc,
+    Null
+
+
 }
 
 // Davranış tipleri
@@ -45,25 +49,23 @@ public enum BehaviorType
 
 public enum EntityName
 {
-    Ifrit = 0,
-    Azazel = 1,
-    Lilith = 2,
-    Belphegor = 3,
-    Naiad = 4,
-    Leviathan = 5,
-    Rusalka = 6,
-    Harpy = 7,
-    Simurq = 8,
-    Oni = 9,
-    Wraith = 10,
-    Banshee = 11,
-    Dryad = 12,
-    Druid = 13,
-    Sahmaran = 14,
-    Valkyrie = 15,
-    Seraphim = 16,
-    Auriel = 17,
-    Beelzebub = 18,
-    Fenrir = 19,
-    Golem = 20
+    Abythar = 0,
+    CALTRIS = 1,
+    DRASK = 2,
+    Eldren = 3,
+    GORUM = 4,
+    KAL_EN= 5,
+    Khor_Vak = 6,
+    Khruul = 7,
+    Moric = 8,
+    Murgha = 9,
+    Orithel = 10,
+    Pyrrhox = 11,
+    Rhelia = 12,
+    Serythra = 13,
+    Tharnor = 14,
+    Varkhan = 15,
+    VERAXIL = 16,
+    Zephra = 17,
+    Npc = 18,
 }
