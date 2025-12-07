@@ -1159,24 +1159,25 @@ public class GameManager : MonoBehaviour
         
         return rawName.Replace("_", "'");
     }
-    
+
     private void UpdateDayEndInfo(DailyChaosRecord report)
     {
         if (DayEndInfoText == null || report == null)
         {
             return;
         }
-        
+
         var builder = new System.Text.StringBuilder();
         IReadOnlyList<string> dailyEvents = DungeonManager.Instance != null
             ? DungeonManager.Instance.GetLastDailyChaosEvents()
             : null;
-        
+
         if (dailyEvents != null && dailyEvents.Count > 0)
         {
             foreach (var entry in dailyEvents)
             {
                 builder.AppendLine(entry);
+                builder.AppendLine();
             }
         }
         else if (report.events != null)
@@ -1184,14 +1185,16 @@ public class GameManager : MonoBehaviour
             foreach (var entry in report.events)
             {
                 builder.AppendLine(entry);
+                builder.AppendLine();
             }
         }
         else
         {
             builder.AppendLine("Bugün herhangi bir olay kaydedilmedi.");
         }
-        
+
         builder.AppendLine($"Toplam Kaos {report.chaosValue:F1} (Δ {report.chaosDelta:+0.##;-0.##;0})");
+       
         
         DayEndInfoText.text = builder.ToString();
     }
