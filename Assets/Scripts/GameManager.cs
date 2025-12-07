@@ -15,13 +15,15 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] private GameObject EntityInfoImage; // Test etmek istediğimiz varlık ismi
     
+    [SerializeField] private Text entityNameUi;
+    
     [SerializeField] private Text NameOrigin; // Inspector'dan Dungeon ScriptableObject atanacak
     [SerializeField] private Text Element; // Inspector'dan Dungeon ScriptableObject atanacak
     [SerializeField] private Text DangerLevel; // Inspector'dan Dungeon ScriptableObject atanacak
     [SerializeField] private Text Dialogue; // Inspector'dan Dungeon ScriptableObject atanacak
 
-    [SerializeField] private Image AverageStabilityFill; // Inspector'dan Dungeon ScriptableObject atanacak
-    [SerializeField] private Text AverageStabilityText; // Inspector'dan Dungeon ScriptableObject atanacak
+    [SerializeField] private Image AverageStabilityFill; // Eski stability slider referansı (şimdilik kullanılmıyor)
+    [SerializeField] private Text AverageStabilityText; // Eski stability metni (şimdilik kullanılmıyor)
 
     [SerializeField] private Text DayText; // Inspector'dan Dungeon ScriptableObject atanacak
     [SerializeField] private GameObject EndOfDayObj; // Inspector'dan Dungeon ScriptableObject atanacak
@@ -37,6 +39,10 @@ public class GameManager : MonoBehaviour
     
     [SerializeField] private GameObject DungeonMapObj; // Dungeon haritası (Accept'ten sonra açılır)
     
+    [Header("Daily Routine Schedule")]
+    [SerializeField] private bool useDailyRoutineQueue = true;
+    [SerializeField] private DailyRout dailyRoutineSource;
+    
     // Entity görünürlük kontrolü
     private bool isEntityVisible = false;
     private const float FINAL_DIALOGUE_DURATION = 3f; // Son dialogue gösterilme süresi (saniye)
@@ -49,6 +55,10 @@ public class GameManager : MonoBehaviour
     private const string ENTITY_POOL_FILE = "EntityPool.json"; // Entity havuzu
     private EntityData currentEntity; // Şu an gösterilen entity
     private Queue<EntityData> dailyEntityQueue = new Queue<EntityData>(); // Runtime entity queue
+    private List<DailyEvent> currentDailyEvents = new List<DailyEvent>();
+    
+    public event Action<DailyChaosRecord> OnChaosReportGenerated;
+    private DailyChaosRecord latestChaosReport;
     
     // Dialogue sistemi için
     private int currentDialogueIndex = 0; // Şu anki dialogue index'i
@@ -199,7 +209,7 @@ public class GameManager : MonoBehaviour
         // İlk dialogue'ları göster (son dialogue hariç)
         UpdateEntityUI(currentEntity);
         
-        Debug.Log($"👁️ Entity gösterildi: {((EntityName)currentEntity.ID)}");
+        Debug.Log($"👁️ Entity gösterildi: {GetEntityDisplayName(currentEntity)}");
     }
     
     /// <summary>
@@ -213,7 +223,7 @@ public class GameManager : MonoBehaviour
             return;
         }
         
-        Debug.Log($"✅ Entity kabul edildi: {((EntityName)currentEntity.ID)} - Dungeon haritası açılıyor");
+        Debug.Log($"✅ Entity kabul edildi: {GetEntityDisplayName(currentEntity)} - Dungeon haritası açılıyor");
         
         // Dungeon haritasını aç
         if (DungeonMapObj != null)
@@ -233,7 +243,7 @@ public class GameManager : MonoBehaviour
             return;
         }
         
-        Debug.Log($"❌ Entity reddedildi: {((EntityName)currentEntity.ID)}");
+        Debug.Log($"❌ Entity reddedildi: {GetEntityDisplayName(currentEntity)}");
         
         // Son dialogue'u göster ve sonra temizle
         ShowFinalDialogueAndClear();
@@ -257,7 +267,7 @@ public class GameManager : MonoBehaviour
             SaveGameState();
         }
         
-        Debug.Log($"📋 Entity waitlist'e eklendi: {((EntityName)currentEntity.ID)} (Waitlist: {gameState.waitlistIDs.Count})");
+        Debug.Log($"📋 Entity waitlist'e eklendi: {GetEntityDisplayName(currentEntity)} (Waitlist: {gameState.waitlistIDs.Count})");
         
         // Son dialogue'u göster ve sonra temizle
         ShowFinalDialogueAndClear();
@@ -319,9 +329,6 @@ public class GameManager : MonoBehaviour
                     gameState = new GameState();
                 }
                 
-                // Runtime queue'yu ID'lerden oluştur
-                RebuildEntityQueueFromIDs();
-                
                 Debug.Log($"📂 Oyun durumu yüklendi (Saves/GameState.json). Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
             }
             catch (System.Exception e)
@@ -345,8 +352,13 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void LoadEntityPool()
     {
-        string saveFolderPath = Path.Combine(Application.dataPath, "Saves");
+        string saveFolderPath = Path.Combine(Application.persistentDataPath, "Saves");
         string entityPoolPath = Path.Combine(saveFolderPath, ENTITY_POOL_FILE);
+        
+        if (!Directory.Exists(saveFolderPath))
+        {
+            Directory.CreateDirectory(saveFolderPath);
+        }
         
         if (File.Exists(entityPoolPath))
         {
@@ -414,7 +426,7 @@ public class GameManager : MonoBehaviour
     {
         try
         {
-            string saveFolderPath = Path.Combine(Application.dataPath, "Saves");
+            string saveFolderPath = Path.Combine(Application.persistentDataPath, "Saves");
             
             // Saves klasörü yoksa oluştur
             if (!Directory.Exists(saveFolderPath))
@@ -464,23 +476,6 @@ public class GameManager : MonoBehaviour
     }
     
     /// <summary>
-    /// ID listesinden runtime queue'yu oluştur
-    /// </summary>
-    private void RebuildEntityQueueFromIDs()
-    {
-        dailyEntityQueue.Clear();
-        
-        foreach (int entityID in gameState.dailyEntityIDs)
-        {
-            EntityData entity = GetEntityByID(entityID);
-            if (entity != null)
-            {
-                dailyEntityQueue.Enqueue(entity);
-            }
-        }
-    }
-    
-    /// <summary>
     /// ID'ye göre entity bul (public - DungeonManager için)
     /// </summary>
     public EntityData GetEntityByID(int entityID)
@@ -496,62 +491,59 @@ public class GameManager : MonoBehaviour
         return null;
     }
     
+    private EntityData GetEntityByName(EntityName entityName)
+    {
+        if (entityData == null || entityData.entityDataList == null)
+            return null;
+        
+        foreach (var entity in entityData.entityDataList)
+        {
+            if (entity != null && entity.Name == entityName)
+            {
+                return entity;
+            }
+        }
+        return null;
+    }
+    
     /// <summary>
     /// Günlük entity kuyruğunu hazırla
     /// </summary>
     private void PrepareDailyEntities()
     {
-        // Önce mevcut queue'yu temizle
         dailyEntityQueue.Clear();
-        gameState.dailyEntityIDs.Clear();
         
-        // Waitlist'teki entity ID'lerini kuyruğa ekle
+        HashSet<int> queuedEntityIds = new HashSet<int>();
+        
         int waitlistCount = gameState.waitlistIDs.Count;
         foreach (int entityID in gameState.waitlistIDs)
         {
-            EntityData entity = GetEntityByID(entityID);
-            if (entity != null)
-            {
-                dailyEntityQueue.Enqueue(entity);
-                gameState.dailyEntityIDs.Add(entityID);
-            }
+            TryQueueEntityByID(entityID, queuedEntityIds, "Waitlist");
         }
-        
-        // Waitlist'i temizle (bir sonraki gün için)
         gameState.waitlistIDs.Clear();
         
-        // Yeni entity'ler spawn et (3-5 arası)
-        int newEntityCount = UnityEngine.Random.Range(MIN_DAILY_ENTITIES, MAX_DAILY_ENTITIES + 1);
-        int addedEntityCount = 0;
+        bool routineEnabled = ShouldUseDailyRoutine();
+        bool routineQueued = false;
         
-        for (int i = 0; i < newEntityCount; i++)
+        if (!routineEnabled)
         {
-            EntityData randomEntity = GetRandomEntityFromData();
-            if (randomEntity != null)
-            {
-                dailyEntityQueue.Enqueue(randomEntity);
-                gameState.dailyEntityIDs.Add(randomEntity.ID);
-                addedEntityCount++;
-            }
-            else
-            {
-                // EntityPool bitti!
-                Debug.LogWarning($"⚠️ EntityPool'da yeterli entity yok! ({i}/{newEntityCount} eklendi)");
-                break;
-            }
+            Debug.LogError("❌ DailyRoutine ScriptableObject atanmamış veya boş. Günlük sıra oluşturulamıyor.");
+        }
+        else
+        {
+            routineQueued = TryBuildRoutineQueue(queuedEntityIds);
         }
         
-        // Hiç entity eklenemedi mi? (Waitlist de boş, Pool da boş)
         if (dailyEntityQueue.Count == 0)
         {
-            Debug.Log("🏁 OYUN SONU! Hiç entity kalmadı.");
+            Debug.Log("🏁 Günlük entity kuyruğu oluşturulamadı. Demo sonu olabilir.");
             TriggerGameOver();
             return;
         }
         
         SaveGameState();
         
-        Debug.Log($"📋 Günlük entity kuyruğu hazırlandı: {waitlistCount} waitlist + {addedEntityCount} yeni = {dailyEntityQueue.Count} toplam");
+        Debug.Log($"📋 Günlük entity kuyruğu hazırlandı. Waitlist: {waitlistCount}, Routine: {(routineQueued ? "EVET" : "HAYIR")}, Toplam: {dailyEntityQueue.Count}");
     }
     
     /// <summary>
@@ -569,55 +561,128 @@ public class GameManager : MonoBehaviour
         }
     }
     
-    /// <summary>
-    /// EntityData'dan random bir entity al (SADECE KULLANILMAMIŞ)
-    /// </summary>
-    private EntityData GetRandomEntityFromData()
+    private bool ShouldUseDailyRoutine()
     {
-        if (entityData == null || entityData.entityDataList == null || entityData.entityDataList.Count == 0)
+        return useDailyRoutineQueue &&
+               dailyRoutineSource != null &&
+               dailyRoutineSource.DailyRoutineDatas != null &&
+               dailyRoutineSource.DailyRoutineDatas.Count > 0;
+    }
+    
+    private bool TryBuildRoutineQueue(HashSet<int> queuedIds)
+    {
+        currentDailyEvents.Clear();
+        DailyRoutineData routine = GetRoutineForDay(gameState.currentDay);
+        if (routine == null)
         {
-            Debug.LogError("❌ Entity ScriptableObject boş!");
+            Debug.LogWarning($"⚠️ Gün {gameState.currentDay} için DailyRoutine bulunamadı.");
+            return false;
+        }
+        
+        if (routine.Events != null)
+        {
+            currentDailyEvents.AddRange(routine.Events);
+        }
+        
+        int added = 0;
+        if (routine.RoutineOrder != null)
+        {
+            foreach (var entityName in routine.RoutineOrder)
+            {
+                if (entityName == EntityName.Null) continue;
+                if (TryQueueEntityByName(entityName, queuedIds, "DailyRoutine"))
+                {
+                    added++;
+                }
+            }
+        }
+        
+        if (added == 0)
+        {
+            Debug.Log($"ℹ️ Gün {gameState.currentDay} rutininde sıraya alınacak entity yok.");
+        }
+        
+        return added > 0;
+    }
+    
+    private bool TryQueueEntityByID(int entityID, HashSet<int> queuedIds, string source)
+    {
+        if (entityID < 0)
+        {
+            return false;
+        }
+        
+        EntityData entity = GetEntityByID(entityID);
+        if (entity == null)
+        {
+            Debug.LogWarning($"⚠️ {source}: Entity ID {entityID} bulunamadı!");
+            return false;
+        }
+        
+        return TryQueueEntity(entity, queuedIds, source);
+    }
+    
+    private bool TryQueueEntityByName(EntityName entityName, HashSet<int> queuedIds, string source)
+    {
+        if (entityName == EntityName.Null)
+        {
+            return false;
+        }
+        
+        EntityData entity = GetEntityByName(entityName);
+        if (entity == null)
+        {
+            Debug.LogWarning($"⚠️ {source}: EntityName {entityName} için entity bulunamadı!");
+            return false;
+        }
+        
+        return TryQueueEntity(entity, queuedIds, source);
+    }
+    
+    private bool TryQueueEntity(EntityData entity, HashSet<int> queuedIds, string source)
+    {
+        if (entity == null)
+        {
+            return false;
+        }
+        
+        if (queuedIds.Contains(entity.ID))
+        {
+            Debug.Log($"ℹ️ {source}: {GetEntityDisplayName(entity)} zaten günlük sırada, atlandı.");
+            return false;
+        }
+        
+        dailyEntityQueue.Enqueue(entity);
+        queuedIds.Add(entity.ID);
+        return true;
+    }
+    
+    private DailyRoutineData GetRoutineForDay(int day)
+    {
+        if (!ShouldUseDailyRoutine())
+        {
             return null;
         }
         
-        // EntityPool kontrolü - BİTTİYSE NULL DÖN
-        if (entityPool == null || !entityPool.HasAvailableEntities())
+        foreach (var routine in dailyRoutineSource.DailyRoutineDatas)
         {
-            Debug.LogWarning("🏁 EntityPool bitti! Kullanılabilir entity kalmadı.");
-            return null; // ✅ OYUN SONU - Null dön
+            if (routine != null && routine.day == day)
+            {
+                return routine;
+            }
         }
         
-        // Random kullanılabilir entity ID'si al
-        int randomEntityID = entityPool.GetRandomAvailableEntityID();
-        
-        if (randomEntityID == -1)
+        return null;
+    }
+    
+    private void RefreshRoutineEventsForCurrentDay()
+    {
+        currentDailyEvents.Clear();
+        DailyRoutineData routine = GetRoutineForDay(gameState.currentDay);
+        if (routine != null && routine.Events != null)
         {
-            Debug.LogError("❌ Entity ID alınamadı!");
-            return null;
+            currentDailyEvents.AddRange(routine.Events);
         }
-        
-        // Entity'yi bul
-        EntityData selectedEntity = GetEntityByID(randomEntityID);
-        
-        if (selectedEntity == null)
-        {
-            Debug.LogError($"❌ Entity bulunamadı: ID {randomEntityID} - EntityPool'dan kaldırılıyor ve tekrar deneniyor...");
-            
-            // ✅ Bu ID entityData'da yok, EntityPool'dan kaldır
-            entityPool.availableEntityIDs.Remove(randomEntityID);
-            SaveEntityPool();
-            
-            // ✅ Tekrar dene (recursive)
-            return GetRandomEntityFromData();
-        }
-        
-        // Entity'yi kullanılmış olarak işaretle
-        entityPool.MarkEntityAsUsed(randomEntityID);
-        SaveEntityPool();
-        
-        Debug.Log($"🎲 Entity seçildi (havuzdan): {((EntityName)selectedEntity.ID)} - Kalan: {entityPool.availableEntityIDs.Count}");
-        
-        return selectedEntity;
     }
     
     /// <summary>
@@ -629,11 +694,6 @@ public class GameManager : MonoBehaviour
         if (dailyEntityQueue.Count > 0)
         {
             currentEntity = dailyEntityQueue.Dequeue();
-            // ID listesinden de sil
-            if (gameState.dailyEntityIDs.Count > 0)
-            {
-                gameState.dailyEntityIDs.RemoveAt(0);
-            }
             SaveGameState();
             
             // Entity'yi arka planda hazırla ama GİZLE
@@ -643,18 +703,10 @@ public class GameManager : MonoBehaviour
             // Entity'yi gizle, Next button'u aktif et
             SetEntityVisibility(false);
             
-            Debug.Log($"✅ Entity hazırlandı: {((EntityName)currentEntity.ID)} - Next button'a basarak gösterebilirsiniz");
+            Debug.Log($"✅ Entity hazırlandı: {GetEntityDisplayName(currentEntity)} - Next button'a basarak gösterebilirsiniz");
         }
         else
         {
-            // Kuyruk boş - EntityPool da boş mu kontrol et
-            if (entityPool != null && !entityPool.HasAvailableEntities())
-            {
-                Debug.LogWarning("🏁 Kuyruk boş VE EntityPool boş! Game Over.");
-                TriggerGameOver();
-                return;
-            }
-            
             // Kuyruk boş, gün sonu geç
             Debug.Log("📅 Günlük entity kuyruğu boş. Gün sonu geçilebilir.");
             if (EndOfDayObj != null)
@@ -683,7 +735,7 @@ public class GameManager : MonoBehaviour
         // Dungeon.selectedEntity'ye ata
         Dungeon.SetSelectedEntity(entity);
         
-        Debug.Log($"👁️ Entity hazırlandı (gizli): {((EntityName)entity.ID)} (Kalan: {dailyEntityQueue.Count})");
+        Debug.Log($"👁️ Entity hazırlandı (gizli): {GetEntityDisplayName(entity)} (Kalan: {dailyEntityQueue.Count})");
     }
     
     /// <summary>
@@ -697,6 +749,7 @@ public class GameManager : MonoBehaviour
         if (Element != null) Element.text = "";
         if (DangerLevel != null) DangerLevel.text = "";
         if (Dialogue != null) Dialogue.text = "";
+        if (entityNameUi != null) entityNameUi.text = "";
     }
     
     /// <summary>
@@ -704,10 +757,15 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void EndDay()
     {
-        // Gün sonu stability kaydı
+        DailyChaosRecord chaosReport = null;
         if (DungeonManager.Instance != null)
         {
-            DungeonManager.Instance.RecordEndOfDayStability();
+            chaosReport = DungeonManager.Instance.RecordEndOfDayChaos();
+        }
+        latestChaosReport = chaosReport;
+        if (chaosReport != null)
+        {
+            OnChaosReportGenerated?.Invoke(chaosReport);
         }
         
         // Yeni güne geç
@@ -770,16 +828,13 @@ public class GameManager : MonoBehaviour
         // Dungeon.selectedEntity'ye ata
         Dungeon.SetSelectedEntity(selectedEntity);
         
-        Debug.Log($"🎲 Random entity seçildi: {((EntityName)selectedEntity.ID)} (ID: {selectedEntity.ID})");
+        Debug.Log($"🎲 Random entity seçildi: {GetEntityDisplayName(selectedEntity)} (ID: {selectedEntity.ID})");
 
         // Entity görsellerini güncelle
         UpdateEntityVisuals(selectedEntity);
         
         // Entity bilgilerini UI'ye yaz
         UpdateEntityUI(selectedEntity);
-        
-        // Ortalama stability slider'ını güncelle
-        UpdateAverageStabilitySlider();
         
         return selectedEntity;
     }
@@ -800,16 +855,13 @@ public class GameManager : MonoBehaviour
             if (entity.ID == entityID)
             {
                 Dungeon.SetSelectedEntity(entity);
-                Debug.Log($"🎯 Entity seçildi: {((EntityName)entity.ID)} (ID: {entity.ID})");
+                Debug.Log($"🎯 Entity seçildi: {GetEntityDisplayName(entity)} (ID: {entity.ID})");
                 
                 // Entity görsellerini güncelle
                 UpdateEntityVisuals(entity);
                 
                 // Entity bilgilerini UI'ye yaz
                 UpdateEntityUI(entity);
-                
-                // Ortalama stability slider'ını güncelle
-                UpdateAverageStabilitySlider();
                 
                 return entity;
             }
@@ -833,6 +885,7 @@ public class GameManager : MonoBehaviour
             }
         }
         
+        
         if (EntityInfoImage != null)
         {
             Image image = EntityInfoImage.GetComponent<Image>();
@@ -840,6 +893,11 @@ public class GameManager : MonoBehaviour
             {
                 image.sprite = entity.Image;
             }
+        }
+
+        if (entityNameUi != null)
+        {
+            entityNameUi.text = entity != null ? GetEntityDisplayName(entity) : string.Empty;
         }
     }
     
@@ -891,7 +949,7 @@ public class GameManager : MonoBehaviour
                 // Son dialogue değilse yeni satır ekle
                 if (i < dialogueCount - 1)
                 {
-                    allDialogues += "\n\n"; // İki satır boşluk bırak
+                    allDialogues += "\n"; // İki satır boşluk bırak
                 }
             }
             
@@ -899,7 +957,7 @@ public class GameManager : MonoBehaviour
         }
         
         // Dialogue yoksa varsayılan metin
-        return $"{((EntityName)entity.Name)} stands silently, waiting...";
+        return $"{entity.Name} stands silently, waiting...";
     }
     
     /// <summary>
@@ -949,6 +1007,7 @@ public class GameManager : MonoBehaviour
         if (NextEntityButton != null)
         {
             NextEntityButton.interactable = !visible;
+            NextEntityButton.gameObject.SetActive(!visible);
         }
     }
     
@@ -960,50 +1019,25 @@ public class GameManager : MonoBehaviour
         if (RejectButton != null)
         {
             RejectButton.interactable = interactable;
+            RejectButton.gameObject.SetActive(interactable);
         }
         
         if (AcceptButton != null)
         {
             AcceptButton.interactable = interactable;
+            AcceptButton.gameObject.SetActive(interactable);
         }
         
         if (WaitlistButton != null)
         {
             WaitlistButton.interactable = interactable;
+            WaitlistButton.gameObject.SetActive(interactable);
         }
     }
     
     void Update()
     {
-        // Ortalama stability slider'ını güncelle
-        UpdateAverageStabilitySlider();
-    }
-    
-    /// <summary>
-    /// Ortalama stability slider'ını günceller
-    /// </summary>
-    private void UpdateAverageStabilitySlider()
-    {
-        UpdateAverageStabilityUI();
-    }
-    
-    /// <summary>
-    /// Ortalama stability UI'sini günceller (public, dışarıdan çağrılabilir)
-    /// </summary>
-    public void UpdateAverageStabilityUI()
-    {
-        if (AverageStabilityFill != null && DungeonManager.Instance != null)
-        {
-            float averageStability = DungeonManager.Instance.GetAverageStability();
-            
-            // Image fillAmount kullanarak 0-1 aralığında göster (0-100 stability için)
-            AverageStabilityFill.fillAmount = averageStability / 100f;
-            
-            if (AverageStabilityText != null)
-            {
-                AverageStabilityText.text = $"{averageStability:F2}%";
-            }
-        }
+        // Chaos sadece gün sonu raporlarında gösteriliyor; burada per-frame güncelleme yok.
     }
     
     /// <summary>
@@ -1029,6 +1063,34 @@ public class GameManager : MonoBehaviour
     public int GetRemainingEntityCount()
     {
         return dailyEntityQueue.Count;
+    }
+    
+    public IReadOnlyList<DailyEvent> GetCurrentDailyEvents()
+    {
+        return currentDailyEvents;
+    }
+    
+    /// <summary>
+    /// Son oluşturulan kaos raporunu al
+    /// </summary>
+    public DailyChaosRecord GetLatestChaosReport()
+    {
+        return latestChaosReport;
+    }
+    
+    private string GetEntityDisplayName(EntityData entity)
+    {
+        if (entity == null)
+        {
+            return "Unknown";
+        }
+        
+        if (entity.Name != EntityName.Null)
+        {
+            return entity.Name.ToString();
+        }
+        
+        return $"ID {entity.ID}";
     }
     private IEnumerator InitializeWithDelay()
     {
@@ -1062,13 +1124,6 @@ public class GameManager : MonoBehaviour
             LoadGameState();
         }
         
-        // ✅ ENTITY POOL KONTROLÜ (OYUN BAŞINDA)
-        if (!isNewGame && !CheckEntityPoolAvailability())
-        {
-            Debug.LogWarning("🏁 EntityPool boş! Oyun başlatılamıyor, Game Over gösteriliyor.");
-            yield break; // Daha fazla başlatma yapma
-        }
-        
         // Eğer yeni oyun DEĞİLSE ve günlük entity kuyruğu boşsa, entity'ler hazırla
         if (!isNewGame)
         {
@@ -1084,49 +1139,11 @@ public class GameManager : MonoBehaviour
         
         // UI güncellemeleri
         UpdateDayUI();
-        UpdateAverageStabilityUI();
         
         // Button event'lerini bağla
         SetupButtons();
         
         Debug.Log("✅ GameManager başlatıldı - Entity yüklendi");
-    }
-    
-    /// <summary>
-    /// EntityPool müsaitlik kontrolü - Boşsa Game Over göster
-    /// </summary>
-    private bool CheckEntityPoolAvailability()
-    {
-        // EntityPool null veya boş mu?
-        if (entityPool == null || !entityPool.HasAvailableEntities())
-        {
-            Debug.LogError("❌ ENTITY POOL BOŞ! Oyun başlatılamıyor.");
-            
-            // PauseManager hazır olana kadar bekle
-            StartCoroutine(ShowGameOverWhenReady());
-            
-            return false; // Pool boş
-        }
-        
-        return true; // Pool dolu, devam edilebilir
-    }
-    
-    /// <summary>
-    /// PauseManager hazır olduğunda Game Over göster
-    /// </summary>
-    private IEnumerator ShowGameOverWhenReady()
-    {
-        // PauseManager'ın başlamasını bekle
-        while (PauseManager.Instance == null)
-        {
-            yield return null;
-        }
-        
-        // Küçük bir gecikme (UI'nin hazır olması için)
-        yield return new WaitForSeconds(0.5f);
-        
-        // Game Over göster
-        TriggerGameOver();
     }
     
     /// <summary>
@@ -1145,7 +1162,6 @@ public class GameManager : MonoBehaviour
         // Oyun durumunu sıfırla
         gameState = new GameState();
         gameState.currentDay = 1;
-        gameState.dailyEntityIDs.Clear();
         gameState.waitlistIDs.Clear();
         
         // Entity Pool'u sıfırla - SADECE VAR OLAN ENTITY'LERI EKLE
@@ -1171,7 +1187,6 @@ public class GameManager : MonoBehaviour
         
         // UI güncellemeleri
         UpdateDayUI();
-        UpdateAverageStabilityUI();
         
         // Kayıt yap
         SaveGameState();
@@ -1206,23 +1221,13 @@ public class GameManager : MonoBehaviour
         
         gameState = newGameState;
         
-        // Runtime queue'yu ID'lerden oluştur
-        RebuildEntityQueueFromIDs();
-        
-        // Entity Pool'u yükle
-        LoadEntityPool();
-        
         // UI güncellemeleri
         UpdateDayUI();
-        UpdateAverageStabilityUI();
         
-        // İlk entity'yi göster (eğer varsa)
-        if (dailyEntityQueue.Count > 0)
-        {
-            ShowNextEntity();
-        }
+        PrepareDailyEntities();
+        ShowNextEntity();
         
-        Debug.Log($"📂 GameState yüklendi. Gün: {gameState.currentDay}, Daily Entities: {dailyEntityQueue.Count}, Waitlist: {gameState.waitlistIDs.Count}");
+        Debug.Log($"📂 GameState yüklendi. Gün: {gameState.currentDay}, Waitlist: {gameState.waitlistIDs.Count}");
     }
     
     /// <summary>

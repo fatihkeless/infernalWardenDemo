@@ -7,32 +7,32 @@ public class DungeonData
 {
     public string dungeonID;
     public string dungeonName;
-    public float stability = 50f; // Başlangıç stability
+    public int dungeonSlot;
     public List<int> registeredEntityIDs = new List<int>();
-    public List<DailyStabilityRecord> dailyStabilityRecords = new List<DailyStabilityRecord>();
     
-    public DungeonData(string id, string name)
+    public DungeonData(string id, string name, int slot)
     {
         dungeonID = id;
         dungeonName = name;
-        stability = 50f;
+        dungeonSlot = slot;
         registeredEntityIDs = new List<int>();
-        dailyStabilityRecords = new List<DailyStabilityRecord>();
     }
 }
 
 [System.Serializable]
-public class DailyStabilityRecord
+public class DailyChaosRecord
 {
     public string date;
-    public float stability;
+    public float chaosValue;
+    public float chaosDelta;
     public List<string> events = new List<string>();
     
-    public DailyStabilityRecord(string date, float stability)
+    public DailyChaosRecord(string date, float chaosValue, float chaosDelta)
     {
         this.date = date;
-        this.stability = stability;
-        this.events = new List<string>();
+        this.chaosValue = chaosValue;
+        this.chaosDelta = chaosDelta;
+        events = new List<string>();
     }
 }
 
@@ -40,11 +40,40 @@ public class DailyStabilityRecord
 public class DungeonDatabase
 {
     public List<DungeonData> dungeons = new List<DungeonData>();
+    public float globalChaos;
+    public List<DailyChaosRecord> chaosHistory = new List<DailyChaosRecord>();
+    public List<string> pendingChaosEvents = new List<string>();
+    public LastPlacementRecord lastPlacement;
     public string lastUpdateDate;
     
     public DungeonDatabase()
     {
         dungeons = new List<DungeonData>();
+        globalChaos = 0f;
+        chaosHistory = new List<DailyChaosRecord>();
+        pendingChaosEvents = new List<string>();
+        lastPlacement = null;
         lastUpdateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+    }
+}
+
+[System.Serializable]
+public class LastPlacementRecord
+{
+    public string dungeonID;
+    public int entityID;
+    public float chaosDelta;
+    public string reason;
+    public string timestamp;
+    
+    public LastPlacementRecord() {}
+    
+    public LastPlacementRecord(string dungeonID, int entityID, float chaosDelta, string reason)
+    {
+        this.dungeonID = dungeonID;
+        this.entityID = entityID;
+        this.chaosDelta = chaosDelta;
+        this.reason = reason;
+        this.timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
     }
 }

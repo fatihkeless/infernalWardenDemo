@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityDataList:
   - ID: 0
-    Image: {fileID: 21300000, guid: 37306374cc2b0440e8cd2b563286288c, type: 3}
+    Image: {fileID: 21300000, guid: 92f0f885c65e74c579363af1d2e43087, type: 3}
     Name: 0
     Gender: 1
     BestZone: 05000000
@@ -51,7 +51,7 @@ MonoBehaviour:
     - Where will you place a creature like me?
     - Here? Interesting choice.
   - ID: 2
-    Image: {fileID: 21300000, guid: d445d5d57a7b247f7ac07eb6a792367e, type: 3}
+    Image: {fileID: 21300000, guid: c5561f6a962ee42118c908a0d38984a8, type: 3}
     Name: 2
     Gender: 3
     BestZone: 
@@ -65,7 +65,7 @@ MonoBehaviour:
     Notes: []
     Dialogue: []
   - ID: 3
-    Image: {fileID: 21300000, guid: e6ff18c08eb2040e8bf9f90e367deb76, type: 3}
+    Image: {fileID: 21300000, guid: 8fb957d19eefd4cad8c6de22d1013be0, type: 3}
     Name: 3
     Gender: 1
     BestZone: 05000000
@@ -84,7 +84,7 @@ MonoBehaviour:
     - "\"I do not\u2026 blame you, [Player Name]. You are still learning.\""
     - "I always hear you\u2026 even when you don\u2019t speak."
   - ID: 4
-    Image: {fileID: 21300000, guid: b9c561235221c46a79146b0f2db098c1, type: 3}
+    Image: {fileID: 21300000, guid: ec46cf352580b405ea73d1861649e44b, type: 3}
     Name: 5
     Gender: 3
     BestZone: 
@@ -104,7 +104,7 @@ MonoBehaviour:
     - Winter is not coming.... Yet
     - I can respect that.
   - ID: 5
-    Image: {fileID: 21300000, guid: 758257a35c3224f439163b8bbeabba88, type: 3}
+    Image: {fileID: 21300000, guid: 3169ab110b40d491ab89878b5680e071, type: 3}
     Name: 6
     Gender: 1
     BestZone: 
@@ -120,7 +120,7 @@ MonoBehaviour:
     - I have too many enemies. Just give me home.
     - "Here, though\u2026 I can remain solid."
   - ID: 6
-    Image: {fileID: 21300000, guid: 3893521b0b0704444b3b60b86669e4b1, type: 3}
+    Image: {fileID: 21300000, guid: 860a893819fff455b8314930ee235ff7, type: 3}
     Name: 7
     Gender: 2
     BestZone: 05000000
@@ -138,7 +138,7 @@ MonoBehaviour:
       exist.\u201D\""
     - "\"I don\u2019t bite, by the way. I subtract.\""
   - ID: 7
-    Image: {fileID: 21300000, guid: 5928fdcff942b4919b564945f1c7fa18, type: 3}
+    Image: {fileID: 21300000, guid: 178262e63c69b4b6cb1cca580dfa6ea1, type: 3}
     Name: 8
     Gender: 1
     BestZone: 0300000000000000
@@ -155,7 +155,7 @@ MonoBehaviour:
     - Is Rhelia around? She is the only one I can tolerate.
     - "Choose my place carefully\u2026 or I may begin carving from the wrong material."
   - ID: 8
-    Image: {fileID: 21300000, guid: 4856e3e96b2b142869309a6617c1b9df, type: 3}
+    Image: {fileID: 21300000, guid: 666996785eb184412be9e5fe3b68b91d, type: 3}
     Name: 9
     Gender: 1
     BestZone: 01000000
@@ -171,7 +171,7 @@ MonoBehaviour:
     - Is Rhelia around? She is the only one I can tolerate.
     - "Choose my place carefully\u2026 or I may begin carving from the wrong material."
   - ID: 9
-    Image: {fileID: 21300000, guid: 884a8b0a0200d471ca4b444271b88975, type: 3}
+    Image: {fileID: 21300000, guid: 24cce00bb18824c6ca8788cd5120b976, type: 3}
     Name: 10
     Gender: 2
     BestZone: 0100000005000000
@@ -187,7 +187,7 @@ MonoBehaviour:
     - where will you place a being who does not stand in one world at a time?
     - Manifesting ? [PlayerName]
   - ID: 10
-    Image: {fileID: 21300000, guid: 336a11fdaa8b441489228c10a3062644, type: 3}
+    Image: {fileID: 21300000, guid: 52111b03a66b4473c8474daf12fb6204, type: 3}
     Name: 11
     Gender: 2
     BestZone: 0000000002000000
@@ -204,7 +204,7 @@ MonoBehaviour:
       can escape."'
     - I can survive there, but only for a short time.
   - ID: 11
-    Image: {fileID: 21300000, guid: 9b388704dd5b84f4c99a7f0bca5c5da2, type: 3}
+    Image: {fileID: 21300000, guid: d2eccba71a519473cad1a4e72c56a11f, type: 3}
     Name: 12
     Gender: 0
     BestZone: 03000000
@@ -222,7 +222,7 @@ MonoBehaviour:
       known each other longer than these halls have had names.\""
     - '"Treat him well. He is one of the few things in existence I would not consume."'
   - ID: 12
-    Image: {fileID: 21300000, guid: 941bd97beb4ce41c1964e5f158fa2223, type: 3}
+    Image: {fileID: 21300000, guid: d44747cf0fd264d40bdc4649319a53da, type: 3}
     Name: 13
     Gender: 2
     BestZone: 01000000
@@ -238,7 +238,7 @@ MonoBehaviour:
     - "But Hush\u2026 Hush is perfect."
     - You made a careful choice, [PlayerName]
   - ID: 13
-    Image: {fileID: 21300000, guid: 10684dd09a6bc47f1bc51eb0e62e42a3, type: 3}
+    Image: {fileID: 21300000, guid: 2f1ebd342fc144e389da0f1225725d49, type: 3}
     Name: 14
     Gender: 1
     BestZone: 00000000
@@ -254,7 +254,7 @@ MonoBehaviour:
     - "\"The gold hum shatters my focus. And Ashvault\u2026 that place is not for
       bone. It melts warriors into nothing.\""
   - ID: 14
-    Image: {fileID: 21300000, guid: c67e01e4b14a94d139fdccf53f91d1a2, type: 3}
+    Image: {fileID: 21300000, guid: bb3d8839c26664b46bc4205e3b173f2d, type: 3}
     Name: 15
     Gender: 1
     BestZone: 02000000
@@ -272,7 +272,7 @@ MonoBehaviour:
       it erupt?\""
     - "\"You avoided mistakes. For now\u2026 I stay contained.\""
   - ID: 15
-    Image: {fileID: 21300000, guid: d0e65693078a64a03b54ebea009e1562, type: 3}
+    Image: {fileID: 21300000, guid: 82df36e645b2a42689ad1222df05387a, type: 3}
     Name: 16
     Gender: 2
     BestZone: 
@@ -289,7 +289,7 @@ MonoBehaviour:
     - You may address us as Veraxil
     - "\"This location\u2026 acceptable.\""
   - ID: 16
-    Image: {fileID: 21300000, guid: 4f5cd58e94838430a8e853d95e1ba2df, type: 3}
+    Image: {fileID: 21300000, guid: 84794da16d83c42d0aba154733c939fe, type: 3}
     Name: 17
     Gender: 0
     BestZone: 01000000

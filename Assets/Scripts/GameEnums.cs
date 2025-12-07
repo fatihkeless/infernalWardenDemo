@@ -49,6 +49,7 @@ public enum BehaviorType
 
 public enum EntityName
 {
+    Null = -1,
     Abythar = 0,
     CALTRIS = 1,
     DRASK = 2,
@@ -68,4 +69,5 @@ public enum EntityName
     VERAXIL = 16,
     Zephra = 17,
     Npc = 18,
+    Noxus = 19,
 }

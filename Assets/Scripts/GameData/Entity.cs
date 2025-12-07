@@ -53,5 +53,7 @@ public class EntityData
     [SerializeField] internal List<string> Notes = new List<string>();
 
     [SerializeField] internal List<string> Dialogue = new List<string>();
+    [SerializeField] internal string PlacedSuccess;
+    [SerializeField] internal string NotPlaced;
     
 }

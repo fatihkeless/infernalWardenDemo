@@ -17,6 +17,8 @@ public class DungeonManager : MonoBehaviour
     
     private DungeonDatabase dungeonDatabase;
     private Dictionary<string, DungeonData> dungeonDataDict = new Dictionary<string, DungeonData>();
+    private DailyChaosRecord latestChaosReport;
+    private List<string> dailyChaosEvents = new List<string>();
     private const string SAVE_FILE_PATH = "DungeonDatabase.json"; // ESKİ - Geriye dönük uyumluluk için
    
    
@@ -43,7 +45,15 @@ public class DungeonManager : MonoBehaviour
     {
         // Tüm dungeon verilerini temizle
         dungeonDatabase = new DungeonDatabase();
+        latestChaosReport = null;
+        dailyChaosEvents.Clear();
         dungeonDataDict.Clear();
+        if (dungeonDatabase.pendingChaosEvents == null)
+        {
+            dungeonDatabase.pendingChaosEvents = new List<string>();
+        }
+        dungeonDatabase.pendingChaosEvents.Clear();
+        dungeonDatabase.lastPlacement = null;
         
         // Yeniden başlat
         InitializeDungeons();
@@ -150,6 +160,7 @@ public class DungeonManager : MonoBehaviour
         {
             // PauseManager sistemi kullanılıyor, yeni database oluştur
             dungeonDatabase = new DungeonDatabase();
+            dailyChaosEvents = new List<string>();
         }
         
         InitializeDungeons();
@@ -187,11 +198,12 @@ public class DungeonManager : MonoBehaviour
             
             string dungeonID = dungeonObj.name;
             string dungeonName = dungeon.DungeonName != null ? dungeon.DungeonName.text : dungeonID;
+            int dungeonSlot = dungeon.dungeonSlot;
             
             // Eğer bu dungeon veritabanında yoksa, yeni oluştur
             if (!dungeonDataDict.ContainsKey(dungeonID))
             {
-                DungeonData newDungeon = new DungeonData(dungeonID, dungeonName);
+                DungeonData newDungeon = new DungeonData(dungeonID, dungeonName, dungeonSlot);
                 dungeonDataDict[dungeonID] = newDungeon;
                 dungeonDatabase.dungeons.Add(newDungeon);
                 Debug.Log($"✅ Yeni dungeon eklendi: {dungeonName} ({dungeonID})");
@@ -201,6 +213,7 @@ public class DungeonManager : MonoBehaviour
                 // Mevcut dungeon'ı güncelle
                 DungeonData existingDungeon = dungeonDataDict[dungeonID];
                 existingDungeon.dungeonName = dungeonName;
+                existingDungeon.dungeonSlot = dungeonSlot;
             }
         }
         
@@ -255,8 +268,14 @@ public class DungeonManager : MonoBehaviour
     /// <summary>
     /// selectedEntity ile dungeon'a entity kaydet
     /// </summary>
-    public void RegisterEntityToDungeon(string dungeonID, int entityID, List<DungeonLocation> entityDungeonLocations, DungeonLocation targetDungeonLocation)
+    public void RegisterEntityToDungeon(string dungeonID, EntityData entityData, DungeonLocation targetDungeonLocation)
     {
+        if (entityData == null)
+        {
+            Debug.LogWarning("⚠️ RegisterEntityToDungeon: EntityData null!");
+            return;
+        }
+        
         if (!dungeonDataDict.ContainsKey(dungeonID))
         {
             Debug.LogWarning($"⚠️ Dungeon bulunamadı: {dungeonID}");
@@ -265,26 +284,29 @@ public class DungeonManager : MonoBehaviour
         
         DungeonData dungeonData = dungeonDataDict[dungeonID];
         
-        // Entity zaten kayıtlı mı kontrol et
-        if (dungeonData.registeredEntityIDs.Contains(entityID))
+        if (dungeonData.registeredEntityIDs.Contains(entityData.ID))
         {
-            Debug.Log($"ℹ️ Entity {entityID} zaten {dungeonID} dungeon'ında kayıtlı");
+            Debug.Log($"ℹ️ Entity {entityData.ID} zaten {dungeonID} dungeon'ında kayıtlı");
             return;
         }
         
-        // Önceki stability'yi kaydet
-        float previousStability = dungeonData.stability;
+        dungeonData.registeredEntityIDs.Add(entityData.ID);
         
-        // Entity'yi kaydet
-        dungeonData.registeredEntityIDs.Add(entityID);
+        string chaosReason;
+        float chaosChange = CalculateChaosDelta(dungeonData, entityData, targetDungeonLocation, out chaosReason);
+        dungeonDatabase.globalChaos += chaosChange;
         
-        // Stability hesapla (yeni kurallara göre)
-        CalculateDungeonStabilityOnEntityPlacement(dungeonData, entityID, entityDungeonLocations, targetDungeonLocation);
+        string chaosChangeText = chaosChange >= 0 ? $"+{chaosChange:F1}" : $"{chaosChange:F1}";
+        string entityDisplayName = entityData.Name != EntityName.Null ? entityData.Name.ToString() : $"ID {entityData.ID}";
+        Debug.Log($"✅ Entity {entityData.ID} ({entityDisplayName}) {dungeonID} dungeon'ına kaydedildi. Global Chaos: {dungeonDatabase.globalChaos - chaosChange:F1} → {dungeonDatabase.globalChaos:F1} ({chaosChangeText}) [{chaosReason}]");
         
-        float stabilityChange = dungeonData.stability - previousStability;
-        string stabilityChangeText = stabilityChange > 0 ? $"+{stabilityChange:F1}" : $"{stabilityChange:F1}";
-        
-        Debug.Log($"✅ Entity {entityID} ({((EntityName)entityID)}) {dungeonID} dungeon'ına kaydedildi. Stability: {previousStability:F1} → {dungeonData.stability:F1} ({stabilityChangeText})");
+        dailyChaosEvents.Add($"{entityDisplayName} → {dungeonID} ({chaosReason}): {chaosChangeText}");
+        if (dungeonDatabase.pendingChaosEvents == null)
+        {
+            dungeonDatabase.pendingChaosEvents = new List<string>();
+        }
+        dungeonDatabase.pendingChaosEvents = new List<string>(dailyChaosEvents);
+        dungeonDatabase.lastPlacement = new LastPlacementRecord(dungeonID, entityData.ID, chaosChange, chaosReason);
         
         SaveDungeonDatabase();
     }
@@ -292,162 +314,171 @@ public class DungeonManager : MonoBehaviour
     
     
     /// <summary>
-    /// Entity yerleştirildiğinde stability'yi yeni kurallara göre hesapla
+    /// ENTITY yerleşimindeki kaos değişimini hesapla
     /// </summary>
-    private void CalculateDungeonStabilityOnEntityPlacement(DungeonData dungeonData, int newEntityID, List<DungeonLocation> entityDungeonLocations, DungeonLocation targetDungeonLocation)
+    private float CalculateChaosDelta(DungeonData dungeonData, EntityData newEntity, DungeonLocation targetDungeonLocation, out string reason)
     {
-        float stabilityChange = 0f;
+        reason = "Bilinmeyen";
         
-        // 1. Entity'nin doğru dungeon'a gidip gitmediğini kontrol et
-        bool isCorrectDungeon = false;
-        if (entityDungeonLocations != null && entityDungeonLocations.Count > 0)
+        if (newEntity == null)
         {
-            isCorrectDungeon = entityDungeonLocations.Contains(targetDungeonLocation);
+            Debug.LogWarning("⚠️ CalculateChaosDelta: newEntity null!");
+            return 0f;
         }
         
-        // Yeni entity'nin data'sını al
-        EntityData newEntity = GameManager.Instance != null ? GameManager.Instance.GetEntityByID(newEntityID) : null;
+        float chaosDelta = 0f;
+        bool isBestZone = newEntity.BestZone != null && newEntity.BestZone.Contains(targetDungeonLocation);
+        bool isAcceptableZone = newEntity.AcceptableZones != null && newEntity.AcceptableZones.Contains(targetDungeonLocation);
+        bool isForbiddenZone = newEntity.ForbiddenZones != null && newEntity.ForbiddenZones.Contains(targetDungeonLocation);
         
-        // 3. Zindandaki diğer entity'lerle ilişkileri kontrol et
-        foreach (int existingEntityID in dungeonData.registeredEntityIDs)
+        string baseReason;
+        if (isBestZone)
         {
-            if (existingEntityID == newEntityID) continue; // Kendisini atla
-            
-            // Mevcut entity'nin data'sını al
-            EntityData existingEntity = GameManager.Instance != null ? GameManager.Instance.GetEntityByID(existingEntityID) : null;
-            
-            // Entity Relations kontrolü (NPC sistemi dahil)
-            bool areEntityFriends = EntityRelations.AreFriends(newEntityID, existingEntityID);
-            bool areEntityEnemies = EntityRelations.AreEnemies(newEntityID, existingEntityID, newEntity, existingEntity);
-            
-            // Zindanda düşman varlık varsa: -10
-            if (areEntityEnemies)
-            {
-                stabilityChange -= 10f;
-                string enemyReason = (newEntity != null && newEntity.Gender == Gender.Npc) || 
-                                    (existingEntity != null && existingEntity.Gender == Gender.Npc) 
-                                    ? " (NPC düşmanlığı)" : "";
-                Debug.Log($"   ⚔️ Zindanda düşman entity var (ID: {existingEntityID}){enemyReason}: -10 stability");
-            }
-            // Zindanda dost varlık varsa: +5
-            else if (areEntityFriends)
-            {
-                stabilityChange += 5f;
-                Debug.Log($"   🤝 Zindanda dost entity var (ID: {existingEntityID}): +5 stability");
-            }
-            // Nötr ise değişiklik yok
+            chaosDelta -= 1f;
+            baseReason = "Best zone";
+        }
+        else if (isAcceptableZone)
+        {
+            baseReason = "Acceptable zone";
+        }
+        else if (isForbiddenZone)
+        {
+            chaosDelta += 1f;
+            baseReason = "Forbidden zone";
+        }
+        else
+        {
+            chaosDelta += 1f;
+            baseReason = "Unlisted zone";
         }
         
-        // Stability'yi güncelle
-        dungeonData.stability += stabilityChange;
+        List<string> modifiers = new List<string>();
         
-        // Stability 0-100 aralığında sınırla
-        dungeonData.stability = Mathf.Clamp(dungeonData.stability, 0f, 100f);
-    }
-    
-    /// <summary>
-    /// Dungeon stability'sini entity ilişkilerine göre hesapla (eski metod - geriye dönük uyumluluk için)
-    /// </summary>
-    private void CalculateDungeonStability(DungeonData dungeonData)
-    {
-        if (dungeonData.registeredEntityIDs.Count == 0)
+        if (isForbiddenZone)
         {
-            dungeonData.stability = 50f;
-            return;
-        }
-        
-        float baseStability = 50f;
-        float friendBonus = 0f;
-        float enemyPenalty = 0f;
-        
-        // Her entity çifti için ilişkileri kontrol et
-        for (int i = 0; i < dungeonData.registeredEntityIDs.Count; i++)
-        {
-            int entityID1 = dungeonData.registeredEntityIDs[i];
+            bool hasEnemyInside = false;
+            bool hasFriendInside = false;
             
-            for (int j = i + 1; j < dungeonData.registeredEntityIDs.Count; j++)
+            foreach (int existingEntityID in dungeonData.registeredEntityIDs)
             {
-                int entityID2 = dungeonData.registeredEntityIDs[j];
+                if (existingEntityID == newEntity.ID) continue;
                 
-                // Dost kontrolü
-                if (EntityRelations.Friends.ContainsKey(entityID1) && 
-                    EntityRelations.Friends[entityID1].Contains(entityID2))
+                EntityData existingEntity = GameManager.Instance != null ? GameManager.Instance.GetEntityByID(existingEntityID) : null;
+                bool enemy = EntityRelations.AreEnemies(newEntity.ID, existingEntityID, newEntity, existingEntity);
+                bool friend = EntityRelations.AreFriends(newEntity.ID, existingEntityID);
+                
+                if (enemy)
                 {
-                    friendBonus += 5f; // Her dost ilişkisi +5 stability
+                    hasEnemyInside = true;
+                    break; // Düşman bulunduğunda öncelik ver
                 }
                 
-                // Düşman kontrolü
-                if (EntityRelations.Enemies.ContainsKey(entityID1) && 
-                    EntityRelations.Enemies[entityID1].Contains(entityID2))
+                if (friend)
                 {
-                    enemyPenalty += 10f; // Her düşman ilişkisi -10 stability
+                    hasFriendInside = true;
                 }
+            }
+            
+            if (hasEnemyInside)
+            {
+                chaosDelta += 2f;
+                modifiers.Add("Enemy nearby +2");
+            }
+            else if (hasFriendInside)
+            {
+                chaosDelta += 1f;
+                modifiers.Add("Friend nearby +1");
             }
         }
         
-        float calculatedStability = baseStability + friendBonus - enemyPenalty;
+        if (isBestZone)
+        {
+            modifiers.Add("-1");
+        }
+        else if (isForbiddenZone)
+        {
+            modifiers.Add("+1");
+        }
+        else if (!isAcceptableZone)
+        {
+            modifiers.Add("+1");
+        }
         
-        // Stability 0-100 aralığında sınırla
-        dungeonData.stability = Mathf.Clamp(calculatedStability, 0f, 100f);
+        reason = modifiers.Count > 0 ? $"{baseReason} ({string.Join(", ", modifiers)})" : baseReason;
+        return chaosDelta;
+    }
+    
+    
+    /// <summary>
+    /// Güncel global kaos değerini döndür
+    /// </summary>
+    public float GetAverageChaos()
+    {
+        if (dungeonDatabase == null)
+        {
+            return 0f;
+        }
+        
+        return dungeonDatabase.globalChaos;
     }
     
     /// <summary>
-    /// Tüm dungeon'ların ortalama stability'sini hesapla
+    /// Gün sonu kaos raporu oluştur
     /// </summary>
-    public float GetAverageStability()
+    public DailyChaosRecord RecordEndOfDayChaos()
     {
-        // NULL KONTROLÜ EKLE
-        if (dungeonDatabase == null || dungeonDatabase.dungeons == null || dungeonDatabase.dungeons.Count == 0)
+        if (dungeonDatabase == null)
         {
-            Debug.LogWarning("⚠️ DungeonDatabase henüz yüklenmedi veya boş!");
-            return 50f;
+            dungeonDatabase = new DungeonDatabase();
         }
         
-        float totalStability = 0f;
-        foreach (var dungeon in dungeonDatabase.dungeons)
-        {
-            totalStability += dungeon.stability;
-        }
-        
-        return totalStability / dungeonDatabase.dungeons.Count;
-    }
-    
-    /// <summary>
-    /// Gün sonu stability kaydı oluştur
-    /// </summary>
-    public void RecordEndOfDayStability()
-    {
         string today = DateTime.Now.ToString("yyyy-MM-dd");
+        float previousValue = dungeonDatabase.chaosHistory.Count > 0
+            ? dungeonDatabase.chaosHistory[dungeonDatabase.chaosHistory.Count - 1].chaosValue
+            : 0f;
+        float delta = dungeonDatabase.globalChaos - previousValue;
         
-        foreach (var dungeon in dungeonDatabase.dungeons)
+        DailyChaosRecord record = new DailyChaosRecord(today, dungeonDatabase.globalChaos, delta);
+        
+        if (dailyChaosEvents.Count == 0)
         {
-            DailyStabilityRecord record = new DailyStabilityRecord(today, dungeon.stability);
-            record.events.Add($"Gün sonu stability: {dungeon.stability:F2}");
-            dungeon.dailyStabilityRecords.Add(record);
-            
-            // Son 30 günü tut (daha eski kayıtları sil)
-            if (dungeon.dailyStabilityRecords.Count > 30)
-            {
-                dungeon.dailyStabilityRecords.RemoveAt(0);
-            }
+            record.events.Add("Bugün herhangi bir yerleştirme yapılmadı.");
+        }
+        else
+        {
+            record.events.AddRange(dailyChaosEvents);
+        }
+        
+        record.events.Add($"Gün sonu kaos: {dungeonDatabase.globalChaos:F2} (Delta {delta:+0.##;-0.##;0})");
+        
+        dungeonDatabase.chaosHistory.Add(record);
+        if (dungeonDatabase.chaosHistory.Count > 30)
+        {
+            dungeonDatabase.chaosHistory.RemoveAt(0);
         }
         
         dungeonDatabase.lastUpdateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        latestChaosReport = record;
+        dailyChaosEvents.Clear();
+        if (dungeonDatabase.pendingChaosEvents == null)
+        {
+            dungeonDatabase.pendingChaosEvents = new List<string>();
+        }
+        dungeonDatabase.pendingChaosEvents.Clear();
+        
         SaveDungeonDatabase();
         
-        Debug.Log($"📅 Gün sonu stability kayıtları oluşturuldu. Ortalama Stability: {GetAverageStability():F2}");
+        Debug.Log($"📅 Gün sonu kaos kaydı oluşturuldu. Toplam Kaos: {dungeonDatabase.globalChaos:F2}");
+        
+        return record;
     }
     
     /// <summary>
-    /// Belirli bir dungeon'ın stability'sini al
+    /// Son oluşturulan kaos raporunu döndür
     /// </summary>
-    public float GetDungeonStability(string dungeonID)
+    public DailyChaosRecord GetLatestChaosReport()
     {
-        if (dungeonDataDict.ContainsKey(dungeonID))
-        {
-            return dungeonDataDict[dungeonID].stability;
-        }
-        return 50f; // Varsayılan değer
+        return latestChaosReport;
     }
     
     /// <summary>
@@ -490,6 +521,19 @@ public class DungeonManager : MonoBehaviour
                     dungeonDataDict[dungeon.dungeonID] = dungeon;
                 }
                 
+                if (dungeonDatabase.pendingChaosEvents == null)
+                {
+                    dungeonDatabase.pendingChaosEvents = new List<string>();
+                }
+                dailyChaosEvents = new List<string>(dungeonDatabase.pendingChaosEvents);
+                if (dungeonDatabase.chaosHistory == null)
+                {
+                    dungeonDatabase.chaosHistory = new List<DailyChaosRecord>();
+                }
+                latestChaosReport = dungeonDatabase.chaosHistory.Count > 0
+                    ? dungeonDatabase.chaosHistory[dungeonDatabase.chaosHistory.Count - 1]
+                    : null;
+                
                 Debug.Log($"📂 Dungeon veritabanı yüklendi (Saves/DungeonDatabase.json): {dungeonDatabase.dungeons.Count} dungeon bulundu");
                 return;
             }
@@ -502,6 +546,8 @@ public class DungeonManager : MonoBehaviour
         else
         {
             dungeonDatabase = new DungeonDatabase();
+            latestChaosReport = null;
+            dailyChaosEvents = new List<string>();
             Debug.Log("📝 Yeni dungeon veritabanı oluşturuldu");
         }
     }
@@ -522,6 +568,11 @@ public class DungeonManager : MonoBehaviour
             }
             
             dungeonDatabase.lastUpdateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            if (dungeonDatabase.pendingChaosEvents == null)
+            {
+                dungeonDatabase.pendingChaosEvents = new List<string>();
+            }
+            dungeonDatabase.pendingChaosEvents = new List<string>(dailyChaosEvents);
             string jsonData = JsonUtility.ToJson(dungeonDatabase, true);
             string dungeonDatabasePath = Path.Combine(saveFolderPath, "DungeonDatabase.json");
             
@@ -559,14 +610,25 @@ public class DungeonManager : MonoBehaviour
         
         Debug.Log($"📊 Toplam Dungeon Sayısı: {dungeonDatabase.dungeons.Count}");
         Debug.Log($"📅 Son Güncelleme: {dungeonDatabase.lastUpdateDate}");
-        Debug.Log($"📈 Ortalama Stability: {GetAverageStability():F2}");
+        Debug.Log($"🔥 Toplam Kaos: {dungeonDatabase.globalChaos:F2}");
         Debug.Log("");
+        
+        if (dungeonDatabase.chaosHistory.Count > 0)
+        {
+            Debug.Log("📅 Son Kaos Kayıtları:");
+            int historyCount = Mathf.Min(5, dungeonDatabase.chaosHistory.Count);
+            for (int i = dungeonDatabase.chaosHistory.Count - historyCount; i < dungeonDatabase.chaosHistory.Count; i++)
+            {
+                var record = dungeonDatabase.chaosHistory[i];
+                Debug.Log($"   • {record.date}: {record.chaosValue:F2} (Delta {record.chaosDelta:+0.##;-0.##;0})");
+            }
+            Debug.Log("");
+        }
         
         foreach (var dungeon in dungeonDatabase.dungeons)
         {
             Debug.Log($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
             Debug.Log($"🏛️ Dungeon: {dungeon.dungeonName} ({dungeon.dungeonID})");
-            Debug.Log($"📊 Stability: {dungeon.stability:F2}");
             Debug.Log($"👥 Kayıtlı Entity Sayısı: {dungeon.registeredEntityIDs.Count}");
             
             if (dungeon.registeredEntityIDs.Count > 0)
@@ -574,18 +636,7 @@ public class DungeonManager : MonoBehaviour
                 Debug.Log($"📋 Kayıtlı Entity'ler:");
                 foreach (int entityID in dungeon.registeredEntityIDs)
                 {
-                    Debug.Log($"   • {((EntityName)entityID)} (ID: {entityID})");
-                }
-            }
-            
-            if (dungeon.dailyStabilityRecords.Count > 0)
-            {
-                Debug.Log($"📅 Son Stability Kayıtları:");
-                int recordCount = Mathf.Min(5, dungeon.dailyStabilityRecords.Count);
-                for (int i = dungeon.dailyStabilityRecords.Count - recordCount; i < dungeon.dailyStabilityRecords.Count; i++)
-                {
-                    var record = dungeon.dailyStabilityRecords[i];
-                    Debug.Log($"   • {record.date}: {record.stability:F2}");
+                        Debug.Log($"   • {GetEntityDisplayName(entityID)} (ID: {entityID})");
                 }
             }
         }
@@ -605,21 +656,28 @@ public class DungeonManager : MonoBehaviour
             Debug.Log("📝 DungeonDatabase oluşturuldu (yeni oyun)");
         }
         
-        // Tüm dungeon'ları varsayılan değerlere sıfırla
+        dungeonDatabase.globalChaos = 0f;
+        dungeonDatabase.chaosHistory.Clear();
+        dailyChaosEvents.Clear();
+        latestChaosReport = null;
+        if (dungeonDatabase.pendingChaosEvents == null)
+        {
+            dungeonDatabase.pendingChaosEvents = new List<string>();
+        }
+        dungeonDatabase.pendingChaosEvents.Clear();
+        dungeonDatabase.lastPlacement = null;
+        
         if (dungeonDatabase.dungeons != null)
         {
             foreach (var dungeon in dungeonDatabase.dungeons)
             {
                 if (dungeon != null)
                 {
-                    dungeon.stability = 50f; // Başlangıç stability
                     dungeon.registeredEntityIDs.Clear();
-                    dungeon.dailyStabilityRecords.Clear();
                 }
             }
         }
         
-        // Dungeon'ları yeniden başlat
         InitializeDungeons();
         
         Debug.Log("🆕 Dungeon verileri sıfırlandı - Yeni oyun başlatıldı!");
@@ -646,6 +704,20 @@ public class DungeonManager : MonoBehaviour
         
         dungeonDatabase = newDatabase;
         
+        if (dungeonDatabase.chaosHistory == null)
+        {
+            dungeonDatabase.chaosHistory = new List<DailyChaosRecord>();
+        }
+        if (dungeonDatabase.pendingChaosEvents == null)
+        {
+            dungeonDatabase.pendingChaosEvents = new List<string>();
+        }
+        
+        if (dungeonDatabase.chaosHistory == null)
+        {
+            dungeonDatabase.chaosHistory = new List<DailyChaosRecord>();
+        }
+        
         // Dictionary'yi güncelle
         dungeonDataDict.Clear();
         foreach (var dungeon in dungeonDatabase.dungeons)
@@ -653,6 +725,30 @@ public class DungeonManager : MonoBehaviour
             dungeonDataDict[dungeon.dungeonID] = dungeon;
         }
         
+        latestChaosReport = dungeonDatabase.chaosHistory.Count > 0
+            ? dungeonDatabase.chaosHistory[dungeonDatabase.chaosHistory.Count - 1]
+            : null;
+        dailyChaosEvents = new List<string>(dungeonDatabase.pendingChaosEvents);
+        
         Debug.Log($"📂 DungeonDatabase yüklendi: {dungeonDatabase.dungeons.Count} dungeon bulundu");
     }
+    
+    public LastPlacementRecord GetLastPlacementRecord()
+    {
+        return dungeonDatabase != null ? dungeonDatabase.lastPlacement : null;
+    }
+    
+    private string GetEntityDisplayName(int entityID)
+    {
+        if (GameManager.Instance != null)
+        {
+            EntityData entity = GameManager.Instance.GetEntityByID(entityID);
+            if (entity != null && entity.Name != EntityName.Null)
+            {
+                return entity.Name.ToString();
+            }
+        }
+        return $"ID {entityID}";
+    }
 }
+
