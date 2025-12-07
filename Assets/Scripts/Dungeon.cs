@@ -484,11 +484,20 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
             return "Unknown";
         }
         
-        if (entity.Name != EntityName.Null)
+        string rawName = entity.Name != EntityName.Null
+            ? entity.Name.ToString()
+            : ((EntityName)entity.ID).ToString();
+        
+        return NormalizeEntityName(rawName);
+    }
+    
+    private static string NormalizeEntityName(string rawName)
+    {
+        if (string.IsNullOrEmpty(rawName))
         {
-            return entity.Name.ToString();
+            return rawName;
         }
         
-        return $"ID {entity.ID}";
+        return rawName.Replace("_", "'");
     }
 }

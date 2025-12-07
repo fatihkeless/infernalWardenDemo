@@ -19,6 +19,9 @@ public class DungeonManager : MonoBehaviour
     private Dictionary<string, DungeonData> dungeonDataDict = new Dictionary<string, DungeonData>();
     private DailyChaosRecord latestChaosReport;
     private List<string> dailyChaosEvents = new List<string>();
+    private List<string> lastDailyChaosEvents = new List<string>();
+    private readonly HashSet<string> triggeredDailyEventKeys = new HashSet<string>();
+    private int lastEventCheckDay = -1;
     private const string SAVE_FILE_PATH = "DungeonDatabase.json"; // ESKİ - Geriye dönük uyumluluk için
    
    
@@ -307,6 +310,8 @@ public class DungeonManager : MonoBehaviour
         }
         dungeonDatabase.pendingChaosEvents = new List<string>(dailyChaosEvents);
         dungeonDatabase.lastPlacement = new LastPlacementRecord(dungeonID, entityData.ID, chaosChange, chaosReason);
+
+        CheckDailyEventsForPlacement(dungeonData, entityData, dungeonID);
         
         SaveDungeonDatabase();
     }
@@ -407,6 +412,95 @@ public class DungeonManager : MonoBehaviour
         reason = modifiers.Count > 0 ? $"{baseReason} ({string.Join(", ", modifiers)})" : baseReason;
         return chaosDelta;
     }
+
+    private void CheckDailyEventsForPlacement(DungeonData dungeonData, EntityData placedEntity, string dungeonID)
+    {
+        if (dungeonData == null || placedEntity == null)
+        {
+            return;
+        }
+        
+        GameManager gameManager = GameManager.Instance;
+        if (gameManager == null)
+        {
+            return;
+        }
+        
+        IReadOnlyList<DailyEvent> events = gameManager.GetCurrentDailyEvents();
+        if (events == null || events.Count == 0)
+        {
+            return;
+        }
+        
+        int currentDay = gameManager.GetCurrentDay();
+        if (currentDay != lastEventCheckDay)
+        {
+            lastEventCheckDay = currentDay;
+            triggeredDailyEventKeys.Clear();
+        }
+        
+        foreach (DailyEvent dailyEvent in events)
+        {
+            if (dailyEvent == null || dailyEvent.conditionType != EventConditionType.SameDungeon)
+            {
+                continue;
+            }
+            
+            if (dailyEvent.entityA == EntityName.Null || dailyEvent.entityB == EntityName.Null)
+            {
+                continue;
+            }
+            
+            bool placedMatchesEvent = placedEntity.Name == dailyEvent.entityA || placedEntity.Name == dailyEvent.entityB;
+            if (!placedMatchesEvent)
+            {
+                continue;
+            }
+            
+            bool hasEntityA = DungeonContainsEntity(dungeonData, dailyEvent.entityA);
+            bool hasEntityB = DungeonContainsEntity(dungeonData, dailyEvent.entityB);
+            
+            if (!hasEntityA || !hasEntityB)
+            {
+                continue;
+            }
+            
+            string eventKey = $"{currentDay}:{dailyEvent.conditionType}:{dailyEvent.entityA}-{dailyEvent.entityB}:{dungeonID}";
+            if (triggeredDailyEventKeys.Contains(eventKey))
+            {
+                continue;
+            }
+            
+            triggeredDailyEventKeys.Add(eventKey);
+            
+            string eventName = string.IsNullOrEmpty(dailyEvent.eventResult) ? "Daily Event" : dailyEvent.eventResult;
+            string displayA = NormalizeEntityName(dailyEvent.entityA.ToString());
+            string displayB = NormalizeEntityName(dailyEvent.entityB.ToString());
+            string warningMessage = $"⚠️ Daily event tetiklendi ({eventName}): {displayA} ve {displayB} aynı dungeon'da ({dungeonID}).";
+            Debug.LogWarning(warningMessage);
+            
+            dailyChaosEvents.Add($"[Event] {eventName}: {displayA} + {displayB} @ {dungeonID}");
+        }
+    }
+    
+    private bool DungeonContainsEntity(DungeonData dungeonData, EntityName entityName)
+    {
+        if (dungeonData == null || entityName == EntityName.Null || GameManager.Instance == null)
+        {
+            return false;
+        }
+        
+        foreach (int entityID in dungeonData.registeredEntityIDs)
+        {
+            EntityData entity = GameManager.Instance.GetEntityByID(entityID);
+            if (entity != null && entity.Name == entityName)
+            {
+                return true;
+            }
+        }
+        
+        return false;
+    }
     
     
     /// <summary>
@@ -442,11 +536,14 @@ public class DungeonManager : MonoBehaviour
         
         if (dailyChaosEvents.Count == 0)
         {
-            record.events.Add("Bugün herhangi bir yerleştirme yapılmadı.");
+            string noEventText = "Bugün herhangi bir yerleştirme yapılmadı.";
+            record.events.Add(noEventText);
+            lastDailyChaosEvents = new List<string> { noEventText };
         }
         else
         {
             record.events.AddRange(dailyChaosEvents);
+            lastDailyChaosEvents = new List<string>(dailyChaosEvents);
         }
         
         record.events.Add($"Gün sonu kaos: {dungeonDatabase.globalChaos:F2} (Delta {delta:+0.##;-0.##;0})");
@@ -660,6 +757,8 @@ public class DungeonManager : MonoBehaviour
         dungeonDatabase.chaosHistory.Clear();
         dailyChaosEvents.Clear();
         latestChaosReport = null;
+        triggeredDailyEventKeys.Clear();
+        lastEventCheckDay = -1;
         if (dungeonDatabase.pendingChaosEvents == null)
         {
             dungeonDatabase.pendingChaosEvents = new List<string>();
@@ -738,17 +837,43 @@ public class DungeonManager : MonoBehaviour
         return dungeonDatabase != null ? dungeonDatabase.lastPlacement : null;
     }
     
+    public IReadOnlyList<string> GetLastDailyChaosEvents()
+    {
+        return lastDailyChaosEvents;
+    }
+    
     private string GetEntityDisplayName(int entityID)
     {
+        string rawName = null;
+        
         if (GameManager.Instance != null)
         {
             EntityData entity = GameManager.Instance.GetEntityByID(entityID);
-            if (entity != null && entity.Name != EntityName.Null)
+            if (entity != null)
             {
-                return entity.Name.ToString();
+                rawName = entity.Name != EntityName.Null
+                    ? entity.Name.ToString()
+                    : ((EntityName)entity.ID).ToString();
             }
         }
-        return $"ID {entityID}";
+        
+        if (string.IsNullOrEmpty(rawName))
+        {
+            rawName = ((EntityName)entityID).ToString();
+        }
+        
+        return NormalizeEntityName(rawName);
+    }
+    
+    private string NormalizeEntityName(string rawName)
+    {
+        if (string.IsNullOrEmpty(rawName))
+        {
+            return rawName;
+        }
+        
+        return rawName.Replace("_", "'");
     }
 }
+
 

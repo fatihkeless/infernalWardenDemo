@@ -31,6 +31,13 @@ public class PauseManager : MonoBehaviour
     [SerializeField] private GameObject creditsPanel; // Credits paneli
     [SerializeField] private GameObject optionsPanel; // Options paneli
     [SerializeField] private GameObject loadPanel; // Load paneli (kayıt listesi)
+
+    [SerializeField] private GameObject nameInputPanel;
+    [SerializeField] private InputField nameInput;
+    [SerializeField] private Button nameConfirmButton;
+    [SerializeField] private Button nameCancelButton;
+    
+
     
     [Header("New Game Confirmation Panel")]
     [SerializeField] private GameObject newGameConfirmationPanel; // Yeni oyun onay paneli
@@ -56,8 +63,11 @@ public class PauseManager : MonoBehaviour
     private const string GAME_STATE_FILE = "GameState.json";
     private const string DUNGEON_DATABASE_FILE = "DungeonDatabase.json";
     private const string ENTITY_POOL_FILE = "EntityPool.json";
+    private const string PLAYER_NAME_PREF_KEY = "PLAYER_NAME";
+    private const string DEFAULT_PLAYER_NAME = "Warden";
     
     private bool isPaused = false;
+    private Action pendingNameConfirmAction;
     
     /// <summary>
     /// Kayıtlı oyun var mı kontrol et
@@ -118,11 +128,17 @@ public class PauseManager : MonoBehaviour
             gameOverPanel.SetActive(false);
         }
         
+        if (nameInputPanel != null)
+        {
+            nameInputPanel.SetActive(false);
+        }
+        
         // Save klasörünü oluştur
         CreateSaveFolder();
         
         // New Game confirmation button'larını ayarla
         SetupNewGameConfirmationButtons();
+        SetupNameInputPanelButtons();
     }
     
     /// <summary>
@@ -140,6 +156,21 @@ public class PauseManager : MonoBehaviour
         {
             newGameNoButton.onClick.RemoveAllListeners();
             newGameNoButton.onClick.AddListener(OnNewGameConfirmNo);
+        }
+    }
+    
+    private void SetupNameInputPanelButtons()
+    {
+        if (nameConfirmButton != null)
+        {
+            nameConfirmButton.onClick.RemoveAllListeners();
+            nameConfirmButton.onClick.AddListener(OnNameConfirmClicked);
+        }
+        
+        if (nameCancelButton != null)
+        {
+            nameCancelButton.onClick.RemoveAllListeners();
+            nameCancelButton.onClick.AddListener(OnNameCancelClicked);
         }
     }
 
@@ -374,13 +405,13 @@ public class PauseManager : MonoBehaviour
             else
             {
                 Debug.LogWarning("⚠️ New Game Confirmation Panel atanmamış! Direkt yeni oyun başlatılıyor.");
-                StartNewGame();
+                PromptPlayerNameForNewGame(true);
             }
         }
         else
         {
-            // Kayıt yoksa direkt yeni oyun başlat
-            StartNewGame();
+            // Kayıt yoksa isim sor ve yeni oyun başlat
+            PromptPlayerNameForNewGame(false);
         }
     }
     
@@ -397,11 +428,7 @@ public class PauseManager : MonoBehaviour
             newGameConfirmationPanel.SetActive(false);
         }
         
-        // Eski kayıtları sil
-        DeleteSavedGame();
-        
-        // Yeni oyun başlat
-        StartNewGame();
+        PromptPlayerNameForNewGame(true);
     }
     
     /// <summary>
@@ -416,6 +443,68 @@ public class PauseManager : MonoBehaviour
         {
             newGameConfirmationPanel.SetActive(false);
         }
+    }
+    
+    private void PromptPlayerNameForNewGame(bool shouldDeleteExistingSave)
+    {
+        ShowNameInputPanel(() =>
+        {
+            if (shouldDeleteExistingSave)
+            {
+                DeleteSavedGame();
+            }
+            StartNewGame();
+        });
+    }
+    
+    private void ShowNameInputPanel(Action onConfirm)
+    {
+        if (nameInputPanel == null || nameConfirmButton == null)
+        {
+            onConfirm?.Invoke();
+            return;
+        }
+        
+        pendingNameConfirmAction = onConfirm;
+        
+        if (nameInput != null)
+        {
+            string storedName = PlayerPrefs.GetString(PLAYER_NAME_PREF_KEY, string.Empty);
+            nameInput.text = storedName;
+            nameInput.Select();
+            nameInput.ActivateInputField();
+        }
+        
+        nameInputPanel.SetActive(true);
+    }
+    
+    private void HideNameInputPanel()
+    {
+        if (nameInputPanel != null)
+        {
+            nameInputPanel.SetActive(false);
+        }
+    }
+    
+    private void OnNameConfirmClicked()
+    {
+        string enteredName = nameInput != null ? nameInput.text : string.Empty;
+        string finalName = string.IsNullOrWhiteSpace(enteredName) ? DEFAULT_PLAYER_NAME : enteredName.Trim();
+        
+        PlayerPrefs.SetString(PLAYER_NAME_PREF_KEY, finalName);
+        PlayerPrefs.Save();
+        
+        HideNameInputPanel();
+        
+        var callback = pendingNameConfirmAction;
+        pendingNameConfirmAction = null;
+        callback?.Invoke();
+    }
+    
+    private void OnNameCancelClicked()
+    {
+        HideNameInputPanel();
+        pendingNameConfirmAction = null;
     }
     
     /// <summary>

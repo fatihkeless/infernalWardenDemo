@@ -27,6 +27,8 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] private Text DayText; // Inspector'dan Dungeon ScriptableObject atanacak
     [SerializeField] private GameObject EndOfDayObj; // Inspector'dan Dungeon ScriptableObject atanacak
+    [SerializeField] private Text DayEndInfoText; // Inspector'dan Dungeon ScriptableObject atanacak
+    
 
     [SerializeField] private Button NextDayButton; // Inspector'dan atayın
     [SerializeField] private Button SaveExitButton; // Inspector'dan atayın
@@ -38,6 +40,10 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Button NextEntityButton; // Next Entity button
     
     [SerializeField] private GameObject DungeonMapObj; // Dungeon haritası (Accept'ten sonra açılır)
+
+    private const string DAY_END_EVENTS_PREFIX = "DayEndEvents_";
+    protected const string PLAYER_NAME_PREF_KEY = "PLAYER_NAME";
+    protected string playerName;
     
     [Header("Daily Routine Schedule")]
     [SerializeField] private bool useDailyRoutineQueue = true;
@@ -45,7 +51,7 @@ public class GameManager : MonoBehaviour
     
     // Entity görünürlük kontrolü
     private bool isEntityVisible = false;
-    private const float FINAL_DIALOGUE_DURATION = 3f; // Son dialogue gösterilme süresi (saniye)
+    private const float FINAL_DIALOGUE_DURATION = 0.5f; // Son dialogue gösterilme süresi (saniye)
 
 
     
@@ -56,6 +62,8 @@ public class GameManager : MonoBehaviour
     private EntityData currentEntity; // Şu an gösterilen entity
     private Queue<EntityData> dailyEntityQueue = new Queue<EntityData>(); // Runtime entity queue
     private List<DailyEvent> currentDailyEvents = new List<DailyEvent>();
+    private bool isEndingDay = false;
+    private bool isDayComplete = false;
     
     public event Action<DailyChaosRecord> OnChaosReportGenerated;
     private DailyChaosRecord latestChaosReport;
@@ -79,6 +87,7 @@ public class GameManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            playerName = PlayerPrefs.GetString(PLAYER_NAME_PREF_KEY);
         }
         else
         {
@@ -97,16 +106,6 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void SetupButtons()
     {
-        if (EndOfDayObj != null)
-        {
-            Button endOfDayButton = EndOfDayObj.GetComponent<Button>();
-            if (endOfDayButton == null)
-            {
-                endOfDayButton = EndOfDayObj.AddComponent<Button>();
-            }
-            endOfDayButton.onClick.RemoveAllListeners();
-            endOfDayButton.onClick.AddListener(OnEndOfDayButtonClicked);
-        }
         
         if (RejectButton != null)
         {
@@ -153,8 +152,7 @@ public class GameManager : MonoBehaviour
     // Next Day button
     private void OnNextDayButtonClicked()
     {
-        EndOfDayObj.SetActive(false);
-        EndDay();
+        TryProceedToNextDay();
     }
 
     // Save & Exit button
@@ -181,15 +179,34 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void OnEndOfDayButtonClicked()
     {
-        // Günlük entity kuyruğu boşsa gün sonu geç
-        if (dailyEntityQueue.Count == 0)
+        TryProceedToNextDay();
+    }
+    
+    private void TryProceedToNextDay()
+    {
+        if (dailyEntityQueue.Count > 0)
+        {
+            Debug.LogWarning($"⚠️ Gün henüz bitmedi. Kalan entity sayısı: {dailyEntityQueue.Count}");
+            return;
+        }
+        
+        if (isEndingDay)
+        {
+            Debug.LogWarning("⚠️ Gün sonu işlemi zaten devam ediyor.");
+            return;
+        }
+        
+        if (!isDayComplete)
         {
             EndDay();
+            if (!isDayComplete)
+            {
+                Debug.LogWarning("⚠️ Gün sonu raporu oluşturulamadı. Tekrar deneyin.");
+                return;
+            }
         }
-        else
-        {
-            Debug.LogWarning($"⚠️ Hala bekleyen entity'ler var! ({dailyEntityQueue.Count} kalan) Önce tüm entity'leri işleyin.");
-        }
+        
+        StartNextDay();
     }
     
     /// <summary>
@@ -283,8 +300,9 @@ public class GameManager : MonoBehaviour
         // Son dialogue'u göster (3. dialogue - index 2)
         if (Dialogue != null && currentEntity.Dialogue != null && currentEntity.Dialogue.Count > 2)
         {
-            Dialogue.text = currentEntity.Dialogue[currentEntity.Dialogue.Count - 1]; // Son dialogue
-            Debug.Log($"💬 Son dialogue gösteriliyor: {currentEntity.Dialogue[currentEntity.Dialogue.Count - 1].Substring(0, Mathf.Min(30, currentEntity.Dialogue[currentEntity.Dialogue.Count - 1].Length))}...");
+            string finalLine = currentEntity.Dialogue[currentEntity.Dialogue.Count - 1];
+            Dialogue.text = ReplacePlayerNameTokens(finalLine); // Son dialogue
+            Debug.Log($"💬 Son dialogue gösteriliyor: {finalLine.Substring(0, Mathf.Min(30, finalLine.Length))}...");
         }
         
         // Buttonları devre dışı bırak
@@ -511,6 +529,7 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void PrepareDailyEntities()
     {
+        isDayComplete = false;
         dailyEntityQueue.Clear();
         
         HashSet<int> queuedEntityIds = new HashSet<int>();
@@ -707,14 +726,16 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            // Kuyruk boş, gün sonu geç
             Debug.Log("📅 Günlük entity kuyruğu boş. Gün sonu geçilebilir.");
+            currentEntity = null;
+            ClearEntityDisplay();
+            
             if (EndOfDayObj != null)
             {
                 EndOfDayObj.SetActive(true);
             }
-            currentEntity = null;
-            ClearEntityDisplay();
+            
+            EndDay();
         }
     }
     
@@ -757,15 +778,54 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void EndDay()
     {
-        DailyChaosRecord chaosReport = null;
-        if (DungeonManager.Instance != null)
+        if (isEndingDay)
         {
-            chaosReport = DungeonManager.Instance.RecordEndOfDayChaos();
+            Debug.LogWarning("⚠️ Gün sonu işlemi zaten devam ediyor.");
+            return;
         }
-        latestChaosReport = chaosReport;
-        if (chaosReport != null)
+        
+        if (isDayComplete)
         {
-            OnChaosReportGenerated?.Invoke(chaosReport);
+            Debug.Log("ℹ️ Gün sonu işlemleri zaten tamamlanmış.");
+            return;
+        }
+        
+        isEndingDay = true;
+        try
+        {
+            DailyChaosRecord chaosReport = null;
+            if (DungeonManager.Instance != null)
+            {
+                chaosReport = DungeonManager.Instance.RecordEndOfDayChaos();
+            }
+            latestChaosReport = chaosReport;
+            if (chaosReport != null)
+            {
+                OnChaosReportGenerated?.Invoke(chaosReport);
+                UpdateDayEndInfo(chaosReport);
+                UpdateChaosUI(chaosReport);
+            }
+            
+            isDayComplete = true;
+        }
+        finally
+        {
+            isEndingDay = false;
+        }
+    }
+    
+    private void StartNextDay()
+    {
+        if (!isDayComplete)
+        {
+            Debug.LogWarning("⚠️ Gün henüz tamamlanmadı. Önce gün sonu işlemlerini bitirin.");
+            return;
+        }
+        
+        // UI: End of day panel gizlensin
+        if (EndOfDayObj != null)
+        {
+            EndOfDayObj.SetActive(false);
         }
         
         // Yeni güne geç
@@ -797,6 +857,8 @@ public class GameManager : MonoBehaviour
         ShowNextEntity();
         
         Debug.Log($"🌅 Yeni gün başladı! Gün: {gameState.currentDay}");
+        
+        isDayComplete = false;
     }
     
     /// <summary>
@@ -953,11 +1015,11 @@ public class GameManager : MonoBehaviour
                 }
             }
             
-            return allDialogues;
+            return ReplacePlayerNameTokens(allDialogues);
         }
         
         // Dialogue yoksa varsayılan metin
-        return $"{entity.Name} stands silently, waiting...";
+        return ReplacePlayerNameTokens($"{GetEntityDisplayName(entity)} stands silently, waiting...");
     }
     
     /// <summary>
@@ -1078,6 +1140,76 @@ public class GameManager : MonoBehaviour
         return latestChaosReport;
     }
     
+    private string ReplacePlayerNameTokens(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return text;
+        }
+        
+        return text.Replace("[PlayerName]", playerName);
+    }
+    
+    private string NormalizeEntityName(string rawName)
+    {
+        if (string.IsNullOrEmpty(rawName))
+        {
+            return rawName;
+        }
+        
+        return rawName.Replace("_", "'");
+    }
+    
+    private void UpdateDayEndInfo(DailyChaosRecord report)
+    {
+        if (DayEndInfoText == null || report == null)
+        {
+            return;
+        }
+        
+        var builder = new System.Text.StringBuilder();
+        IReadOnlyList<string> dailyEvents = DungeonManager.Instance != null
+            ? DungeonManager.Instance.GetLastDailyChaosEvents()
+            : null;
+        
+        if (dailyEvents != null && dailyEvents.Count > 0)
+        {
+            foreach (var entry in dailyEvents)
+            {
+                builder.AppendLine(entry);
+            }
+        }
+        else if (report.events != null)
+        {
+            foreach (var entry in report.events)
+            {
+                builder.AppendLine(entry);
+            }
+        }
+        else
+        {
+            builder.AppendLine("Bugün herhangi bir olay kaydedilmedi.");
+        }
+        
+        builder.AppendLine($"Toplam Kaos {report.chaosValue:F1} (Δ {report.chaosDelta:+0.##;-0.##;0})");
+        
+        DayEndInfoText.text = builder.ToString();
+    }
+    
+    private void UpdateChaosUI(DailyChaosRecord report)
+    {
+        if (AverageStabilityFill != null)
+        {
+            float normalized = Mathf.Clamp01(report.chaosValue / 100f);
+            AverageStabilityFill.fillAmount = normalized;
+        }
+        
+        if (AverageStabilityText != null)
+        {
+            AverageStabilityText.text = $"Chaos Points: {report.chaosValue:F1}";
+        }
+    }
+    
     private string GetEntityDisplayName(EntityData entity)
     {
         if (entity == null)
@@ -1085,12 +1217,11 @@ public class GameManager : MonoBehaviour
             return "Unknown";
         }
         
-        if (entity.Name != EntityName.Null)
-        {
-            return entity.Name.ToString();
-        }
+        string rawName = entity.Name != EntityName.Null
+            ? entity.Name.ToString()
+            : ((EntityName)entity.ID).ToString();
         
-        return $"ID {entity.ID}";
+        return NormalizeEntityName(rawName);
     }
     private IEnumerator InitializeWithDelay()
     {
