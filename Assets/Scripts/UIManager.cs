@@ -71,6 +71,7 @@ public class UIManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+            DontDestroyOnLoad(gameObject);
         }
         else
         {
@@ -184,32 +185,78 @@ public class UIManager : MonoBehaviour
     }
     
     /// <summary>
-    /// Button'ları aktif/pasif yap
+    /// Button'ları aktif/pasif yap (animasyonlu)
     /// </summary>
     public void SetButtonsInteractable(bool interactable, bool includeNextButton = false)
     {
+        AnimationManager animManager = AnimationManager.Instance;
+        
         if (rejectButton != null)
         {
             rejectButton.interactable = interactable;
-            rejectButton.gameObject.SetActive(interactable);
+            
+            if (animManager != null)
+            {
+                if (interactable)
+                    animManager.FadeInButton(rejectButton.gameObject);
+                else
+                    animManager.FadeOutButton(rejectButton.gameObject);
+            }
+            else
+            {
+                rejectButton.gameObject.SetActive(interactable);
+            }
         }
         
         if (acceptButton != null)
         {
             acceptButton.interactable = interactable;
-            acceptButton.gameObject.SetActive(interactable);
+            
+            if (animManager != null)
+            {
+                if (interactable)
+                    animManager.FadeInButton(acceptButton.gameObject);
+                else
+                    animManager.FadeOutButton(acceptButton.gameObject);
+            }
+            else
+            {
+                acceptButton.gameObject.SetActive(interactable);
+            }
         }
         
         if (waitlistButton != null)
         {
             waitlistButton.interactable = interactable;
-            waitlistButton.gameObject.SetActive(interactable);
+            
+            if (animManager != null)
+            {
+                if (interactable)
+                    animManager.FadeInButton(waitlistButton.gameObject);
+                else
+                    animManager.FadeOutButton(waitlistButton.gameObject);
+            }
+            else
+            {
+                waitlistButton.gameObject.SetActive(interactable);
+            }
         }
         
         if (includeNextButton && nextEntityButton != null)
         {
             nextEntityButton.interactable = !interactable;
-            nextEntityButton.gameObject.SetActive(!interactable);
+            
+            if (animManager != null)
+            {
+                if (!interactable) // NextButton entity gizliyken aktif
+                    animManager.FadeInButton(nextEntityButton.gameObject);
+                else
+                    animManager.FadeOutButton(nextEntityButton.gameObject);
+            }
+            else
+            {
+                nextEntityButton.gameObject.SetActive(!interactable);
+            }
         }
     }
     

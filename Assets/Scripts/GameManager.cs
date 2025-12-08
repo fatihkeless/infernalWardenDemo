@@ -11,13 +11,68 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
     
-    // Manager'lara referanslar
-     internal UIManager uiManager;
-     internal AnimationManager animationManager;
-     internal EntityManager entityManager;
-     internal SaveLoadManager saveLoadManager;
-     internal DialogueManager dialogueManager;
-     internal DayManager dayManager;
+    // Manager'lara referanslar (backing fields)
+    private UIManager _uiManager;
+    private AnimationManager _animationManager;
+    private EntityManager _entityManager;
+    private SaveLoadManager _saveLoadManager;
+    private DialogueManager _dialogueManager;
+    private DayManager _dayManager;
+    
+    // Property-based lazy loading
+    internal UIManager uiManager
+    {
+        get
+        {
+            if (_uiManager == null) _uiManager = UIManager.Instance ?? FindObjectOfType<UIManager>();
+            return _uiManager;
+        }
+    }
+    
+    internal AnimationManager animationManager
+    {
+        get
+        {
+            if (_animationManager == null) _animationManager = AnimationManager.Instance ?? FindObjectOfType<AnimationManager>();
+            return _animationManager;
+        }
+    }
+    
+    internal EntityManager entityManager
+    {
+        get
+        {
+            if (_entityManager == null) _entityManager = EntityManager.Instance ?? FindObjectOfType<EntityManager>();
+            return _entityManager;
+        }
+    }
+    
+    internal SaveLoadManager saveLoadManager
+    {
+        get
+        {
+            if (_saveLoadManager == null) _saveLoadManager = SaveLoadManager.Instance ?? FindObjectOfType<SaveLoadManager>();
+            return _saveLoadManager;
+        }
+    }
+    
+    internal DialogueManager dialogueManager
+    {
+        get
+        {
+            if (_dialogueManager == null) _dialogueManager = DialogueManager.Instance ?? FindObjectOfType<DialogueManager>();
+            return _dialogueManager;
+        }
+    }
+    
+    internal DayManager dayManager
+    {
+        get
+        {
+            if (_dayManager == null) _dayManager = DayManager.Instance ?? FindObjectOfType<DayManager>();
+            return _dayManager;
+        }
+    }
     
     protected internal bool isEntityVisible = false;
     protected internal const float FINAL_DIALOGUE_DURATION = 0.5f;
@@ -45,23 +100,31 @@ public class GameManager : MonoBehaviour
     
     #region Initialization
     /// <summary>
-    /// Manager'ları bul
+    /// Manager'ları bul (lazy initialization ile otomatik bulunacak)
     /// </summary>
     private void FindManagers()
     {
-        uiManager = UIManager.Instance;
-        animationManager = AnimationManager.Instance;
-        entityManager = EntityManager.Instance;
-        saveLoadManager = SaveLoadManager.Instance;
-        dialogueManager = DialogueManager.Instance;
-        dayManager = DayManager.Instance;
+        // Property'ler lazy loading yapıyor, burada sadece kontrol ediyoruz
+        StartCoroutine(VerifyManagersExist());
+    }
+    
+    /// <summary>
+    /// Manager'ların mevcut olduğunu doğrula
+    /// </summary>
+    private IEnumerator VerifyManagersExist()
+    {
+        // Kısa bir gecikme - diğer manager'ların Awake'lerinin çalışması için
+        yield return new WaitForEndOfFrame();
         
-        if (uiManager == null) Debug.LogError("❌ UIManager bulunamadı!");
-        if (animationManager == null) Debug.LogError("❌ AnimationManager bulunamadı!");
-        if (entityManager == null) Debug.LogError("❌ EntityManager bulunamadı!");
-        if (saveLoadManager == null) Debug.LogError("❌ SaveLoadManager bulunamadı!");
-        if (dialogueManager == null) Debug.LogError("❌ DialogueManager bulunamadı!");
-        if (dayManager == null) Debug.LogError("❌ DayManager bulunamadı!");
+        // Property'ler üzerinden erişerek lazy loading'i tetikle ve kontrol et
+        if (uiManager == null) Debug.LogError("❌ UIManager bulunamadı! Scene'de UIManager komponenti ekleyin.");
+        if (animationManager == null) Debug.LogError("❌ AnimationManager bulunamadı! Scene'de AnimationManager komponenti ekleyin.");
+        if (entityManager == null) Debug.LogError("❌ EntityManager bulunamadı! Scene'de EntityManager komponenti ekleyin.");
+        if (saveLoadManager == null) Debug.LogError("❌ SaveLoadManager bulunamadı! Scene'de SaveLoadManager komponenti ekleyin.");
+        if (dialogueManager == null) Debug.LogError("❌ DialogueManager bulunamadı! Scene'de DialogueManager komponenti ekleyin.");
+        if (dayManager == null) Debug.LogError("❌ DayManager bulunamadı! Scene'de DayManager komponenti ekleyin.");
+        
+        Debug.Log("✅ Tüm manager'lar kontrol edildi ve hazır!");
     }
     
     /// <summary>
