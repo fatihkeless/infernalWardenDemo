@@ -6985,7 +6985,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Button
+  m_Text: 
 --- !u!222 &1121789237
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12474,7 +12474,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Button
+  m_Text: 
 --- !u!222 &1909642328
 CanvasRenderer:
   m_ObjectHideFlags: 0

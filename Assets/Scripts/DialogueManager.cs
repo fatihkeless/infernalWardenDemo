@@ -11,7 +11,7 @@ public class DialogueManager : MonoBehaviour
     public static DialogueManager Instance { get; private set; }
     
     private const string PLAYER_NAME_PREF_KEY = "PLAYER_NAME";
-    protected const float FINAL_DIALOGUE_DURATION = 3f;
+    protected const float FINAL_DIALOGUE_DURATION = 5F;
     
     protected string playerName;
     private int currentDialogueIndex = 0;

@@ -75,7 +75,7 @@ public class GameManager : MonoBehaviour
     }
     
     protected internal bool isEntityVisible = false;
-    protected internal const float FINAL_DIALOGUE_DURATION = 0.5f;
+    protected internal const float FINAL_DIALOGUE_DURATION = 5f;
     
     private void Awake()
     {
