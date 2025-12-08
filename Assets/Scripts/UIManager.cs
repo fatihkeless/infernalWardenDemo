@@ -1,0 +1,308 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Tüm UI elementlerini ve button event'lerini yöneten manager
+/// Single Responsibility Principle: Sadece UI ile ilgili işlemleri yönetir
+/// </summary>
+public class UIManager : MonoBehaviour
+{
+    public static UIManager Instance { get; private set; }
+    
+    #region UI References
+    [Header("Entity UI")]
+    [SerializeField] protected internal GameObject entityImage;
+    [SerializeField] protected internal GameObject entityInfoImage;
+    [SerializeField] protected internal Text entityNameText;
+    [SerializeField] protected internal Text nameOriginText;
+    [SerializeField] protected internal Text elementText;
+    [SerializeField] protected internal Text dangerLevelText;
+    [SerializeField] protected internal Text dialogueText;
+    
+    [Header("Day UI")]
+    [SerializeField] protected internal Text dayText;
+    [SerializeField] protected internal GameObject endOfDayPanel;
+    [SerializeField] protected internal Text dayEndInfoText;
+    
+    [Header("Chaos UI")]
+    [SerializeField] protected internal Image averageStabilityFill;
+    [SerializeField] protected internal Text averageStabilityText;
+    [SerializeField] protected internal Image chaosFillImage;
+    
+    [Header("Buttons")]
+    [SerializeField] protected internal Button rejectButton;
+    [SerializeField] protected internal Button acceptButton;
+    [SerializeField] protected internal Button waitlistButton;
+    [SerializeField] protected internal Button nextEntityButton;
+    [SerializeField] protected internal Button nextDayButton;
+    [SerializeField] protected internal Button saveExitButton;
+    
+    [Header("Other")]
+    [SerializeField] protected internal GameObject dungeonMapObject;
+    [SerializeField] protected internal GameObject selectedMinimap;
+    #endregion
+    
+    #region Events
+    public event Action OnRejectClicked;
+    public event Action OnAcceptClicked;
+    public event Action OnWaitlistClicked;
+    public event Action OnNextEntityClicked;
+    public event Action OnNextDayClicked;
+    public event Action OnSaveExitClicked;
+    #endregion
+    
+    #region Properties
+    public GameObject EntityImage => entityImage;
+    public GameObject EntityInfoImage => entityInfoImage;
+    public Text EntityNameText => entityNameText;
+    public Text DialogueText => dialogueText;
+    public Text DayText => dayText;
+    public GameObject EndOfDayPanel => endOfDayPanel;
+    public Text DayEndInfoText => dayEndInfoText;
+    public Image ChaosFillImage => chaosFillImage;
+    public Image AverageStabilityFill => averageStabilityFill;
+    public Text AverageStabilityText => averageStabilityText;
+    public GameObject DungeonMapObject => dungeonMapObject;
+    #endregion
+    
+    private void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
+    }
+    
+    private void Start()
+    {
+        SetupButtons();
+    }
+    
+    /// <summary>
+    /// Button event'lerini ayarla
+    /// </summary>
+    private void SetupButtons()
+    {
+        if (rejectButton != null)
+        {
+            rejectButton.onClick.RemoveAllListeners();
+            rejectButton.onClick.AddListener(() => OnRejectClicked?.Invoke());
+        }
+        
+        if (acceptButton != null)
+        {
+            acceptButton.onClick.RemoveAllListeners();
+            acceptButton.onClick.AddListener(() => OnAcceptClicked?.Invoke());
+        }
+        
+        if (waitlistButton != null)
+        {
+            waitlistButton.onClick.RemoveAllListeners();
+            waitlistButton.onClick.AddListener(() => OnWaitlistClicked?.Invoke());
+        }
+        
+        if (nextEntityButton != null)
+        {
+            nextEntityButton.onClick.RemoveAllListeners();
+            nextEntityButton.onClick.AddListener(() => OnNextEntityClicked?.Invoke());
+        }
+        
+        if (nextDayButton != null)
+        {
+            nextDayButton.onClick.RemoveAllListeners();
+            nextDayButton.onClick.AddListener(() => OnNextDayClicked?.Invoke());
+        }
+        
+        if (saveExitButton != null)
+        {
+            saveExitButton.onClick.RemoveAllListeners();
+            saveExitButton.onClick.AddListener(() => OnSaveExitClicked?.Invoke());
+        }
+    }
+    
+    /// <summary>
+    /// Entity görsellerini güncelle
+    /// </summary>
+    public void UpdateEntityVisuals(EntityData entity)
+    {
+        if (entity == null) return;
+        
+        if (entityImage != null)
+        {
+            SpriteRenderer spriteRenderer = entityImage.GetComponent<SpriteRenderer>();
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.sprite = entity.Image;
+            }
+        }
+        
+        if (entityInfoImage != null)
+        {
+            Image image = entityInfoImage.GetComponent<Image>();
+            if (image != null)
+            {
+                image.sprite = entity.Image;
+            }
+        }
+        
+        if (entityNameText != null)
+        {
+            entityNameText.text = GetEntityDisplayName(entity);
+        }
+    }
+    
+    /// <summary>
+    /// Entity görünürlüğünü ayarla
+    /// </summary>
+    public void SetEntityVisibility(bool visible)
+    {
+        if (entityImage != null)
+        {
+            entityImage.SetActive(visible);
+        }
+        
+        if (entityInfoImage != null)
+        {
+            entityInfoImage.SetActive(visible);
+        }
+        
+        if (!visible && dialogueText != null)
+        {
+            dialogueText.text = "";
+        }
+        
+        if (entityNameText != null)
+        {
+            entityNameText.gameObject.SetActive(visible);
+        }
+    }
+    
+    /// <summary>
+    /// Button'ları aktif/pasif yap
+    /// </summary>
+    public void SetButtonsInteractable(bool interactable, bool includeNextButton = false)
+    {
+        if (rejectButton != null)
+        {
+            rejectButton.interactable = interactable;
+            rejectButton.gameObject.SetActive(interactable);
+        }
+        
+        if (acceptButton != null)
+        {
+            acceptButton.interactable = interactable;
+            acceptButton.gameObject.SetActive(interactable);
+        }
+        
+        if (waitlistButton != null)
+        {
+            waitlistButton.interactable = interactable;
+            waitlistButton.gameObject.SetActive(interactable);
+        }
+        
+        if (includeNextButton && nextEntityButton != null)
+        {
+            nextEntityButton.interactable = !interactable;
+            nextEntityButton.gameObject.SetActive(!interactable);
+        }
+    }
+    
+    /// <summary>
+    /// Gün UI'sini güncelle
+    /// </summary>
+    public void UpdateDayUI(int currentDay)
+    {
+        if (dayText != null)
+        {
+            dayText.text = currentDay.ToString();
+        }
+    }
+    
+    /// <summary>
+    /// Chaos UI'yi güncelle
+    /// </summary>
+    public void UpdateChaosUI(float chaosValue, float maxChaos = 100f)
+    {
+        float normalized = Mathf.Clamp01(chaosValue / maxChaos);
+        
+        if (averageStabilityFill != null)
+        {
+            averageStabilityFill.fillAmount = normalized;
+        }
+        
+        if (chaosFillImage != null)
+        {
+            chaosFillImage.fillAmount = normalized;
+        }
+        
+        if (averageStabilityText != null)
+        {
+            averageStabilityText.text = $"Chaos Points: {chaosValue:F1}";
+        }
+    }
+    
+    /// <summary>
+    /// Gün sonu bilgilerini güncelle
+    /// </summary>
+    public void UpdateDayEndInfo(string info)
+    {
+        if (dayEndInfoText != null)
+        {
+            dayEndInfoText.text = info;
+        }
+    }
+    
+    /// <summary>
+    /// Entity display name'i al
+    /// </summary>
+    private string GetEntityDisplayName(EntityData entity)
+    {
+        if (entity == null) return "Unknown";
+        
+        string rawName = entity.Name != EntityName.Null
+            ? entity.Name.ToString()
+            : ((EntityName)entity.ID).ToString();
+        
+        return rawName.Replace("_", "'");
+    }
+    
+    /// <summary>
+    /// Dungeon haritasını aç/kapat
+    /// </summary>
+    public void SetDungeonMapActive(bool active)
+    {
+        if (dungeonMapObject != null)
+        {
+            dungeonMapObject.SetActive(active);
+        }
+    }
+    
+    /// <summary>
+    /// End of day panelini aç/kapat
+    /// </summary>
+    public void SetEndOfDayPanelActive(bool active)
+    {
+        if (endOfDayPanel != null)
+        {
+            endOfDayPanel.SetActive(active);
+        }
+    }
+    
+    /// <summary>
+    /// Chaos fill image'i göster/gizle
+    /// </summary>
+    public void SetChaosFillActive(bool active)
+    {
+        if (chaosFillImage != null)
+        {
+            chaosFillImage.gameObject.SetActive(active);
+        }
+    }
+}
+

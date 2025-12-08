@@ -12,17 +12,15 @@ public class DungeonManager : MonoBehaviour
     public List<GameObject> dungeonList = new List<GameObject>();
     
     public Transform deneme1;
-
     
-    
-    private DungeonDatabase dungeonDatabase;
-    private Dictionary<string, DungeonData> dungeonDataDict = new Dictionary<string, DungeonData>();
-    private DailyChaosRecord latestChaosReport;
-    private List<string> dailyChaosEvents = new List<string>();
-    private List<string> lastDailyChaosEvents = new List<string>();
-    private readonly HashSet<string> triggeredDailyEventKeys = new HashSet<string>();
-    private int lastEventCheckDay = -1;
-    private const string SAVE_FILE_PATH = "DungeonDatabase.json"; // ESKİ - Geriye dönük uyumluluk için
+    protected internal DungeonDatabase dungeonDatabase;
+    protected internal Dictionary<string, DungeonData> dungeonDataDict = new Dictionary<string, DungeonData>();
+    protected internal DailyChaosRecord latestChaosReport;
+    protected internal List<string> dailyChaosEvents = new List<string>();
+    protected internal List<string> lastDailyChaosEvents = new List<string>();
+    protected internal readonly HashSet<string> triggeredDailyEventKeys = new HashSet<string>();
+    protected internal int lastEventCheckDay = -1;
+    protected internal const string SAVE_FILE_PATH = "DungeonDatabase.json";
    
    
    [ContextMenu("Show Save File Path")]

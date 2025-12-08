@@ -12,62 +12,60 @@ public class PauseManager : MonoBehaviour
     public static PauseManager Instance { get; private set; }
     
     [Header("UI Buttons")]
-    [SerializeField] protected Button resume;
-    [SerializeField] protected Button newGame;
-    [SerializeField] protected Button load;
-    [SerializeField] protected Button credits;
-    [SerializeField] protected Button options;
-    [SerializeField] protected Button exit;
+    [SerializeField] protected internal Button resume;
+    [SerializeField] protected internal Button newGame;
+    [SerializeField] protected internal Button load;
+    [SerializeField] protected internal Button credits;
+    [SerializeField] protected internal Button options;
+    [SerializeField] protected internal Button exit;
     
     [Header("Pause Menu")]
-    [SerializeField] private GameObject pauseMenuPanel; // Pause menü paneli
-    [SerializeField] private Button  continueBtn;
-    [SerializeField] private Button  optionsBtn;
-    [SerializeField] private Button  mainMenuBtn;
-    [SerializeField] private Button  exitBtn;
+    [SerializeField] protected internal GameObject pauseMenuPanel;
+    [SerializeField] protected internal Button continueBtn;
+    [SerializeField] protected internal Button optionsBtn;
+    [SerializeField] protected internal Button mainMenuBtn;
+    [SerializeField] protected internal Button exitBtn;
     
     
     [Header("Panels")]
-    [SerializeField] private GameObject creditsPanel; // Credits paneli
-    [SerializeField] private GameObject optionsPanel; // Options paneli
-    [SerializeField] private GameObject loadPanel; // Load paneli (kayıt listesi)
-
-    [SerializeField] private GameObject nameInputPanel;
-    [SerializeField] private InputField nameInput;
-    [SerializeField] private Button nameConfirmButton;
-    [SerializeField] private Button nameCancelButton;
+    [SerializeField] protected internal GameObject creditsPanel;
+    [SerializeField] protected internal GameObject optionsPanel;
+    [SerializeField] protected internal GameObject loadPanel;
+    [SerializeField] protected internal GameObject nameInputPanel;
+    [SerializeField] protected internal InputField nameInput;
+    [SerializeField] protected internal Button nameConfirmButton;
+    [SerializeField] protected internal Button nameCancelButton;
     
 
     
     [Header("New Game Confirmation Panel")]
-    [SerializeField] private GameObject newGameConfirmationPanel; // Yeni oyun onay paneli
-    [SerializeField] private Button newGameYesButton; // Evet butonu (eski kayıt silinecek)
-    [SerializeField] private Button newGameNoButton; // Hayır butonu (iptal)
+    [SerializeField] protected internal GameObject newGameConfirmationPanel;
+    [SerializeField] protected internal Button newGameYesButton;
+    [SerializeField] protected internal Button newGameNoButton;
     
     [Header("Game Over Panel")]
-    [SerializeField] private GameObject gameOverPanel; // Oyun sonu paneli (EntityPool bittiğinde)
-    [SerializeField] private Button gameOverMainMenuButton; // Ana menüye dön butonu
-    [SerializeField] private Button gameOverExitMenuButton; // Ana menüye dön butonu
+    [SerializeField] protected internal GameObject gameOverPanel;
+    [SerializeField] protected internal Button gameOverMainMenuButton;
+    [SerializeField] protected internal Button gameOverExitMenuButton;
     
     [Header("Load Panel UI")]
-    [SerializeField] private Button loadPanelCloseButton; // Load panel kapatma butonu
+    [SerializeField] protected internal Button loadPanelCloseButton;
     
-    // Load panel button'ları (otomatik bulunacak)
-   [SerializeField]  private List<Button> loadButtons = new List<Button>();
+    [SerializeField] protected internal List<Button> loadButtons = new List<Button>();
     
     [Header("Scene Names")]
-    [SerializeField] private string gameSceneName = "GameScene"; // Ana oyun sahnesi
+    [SerializeField] protected internal string gameSceneName = "GameScene";
     
     // Save/Load dosya yolları - TEK SAVE SLOT SİSTEMİ
-    private const string SAVE_FOLDER = "Saves";
-    private const string GAME_STATE_FILE = "GameState.json";
-    private const string DUNGEON_DATABASE_FILE = "DungeonDatabase.json";
-    private const string ENTITY_POOL_FILE = "EntityPool.json";
-    private const string PLAYER_NAME_PREF_KEY = "PLAYER_NAME";
-    private const string DEFAULT_PLAYER_NAME = "Warden";
+    protected internal const string SAVE_FOLDER = "Saves";
+    protected internal const string GAME_STATE_FILE = "GameState.json";
+    protected internal const string DUNGEON_DATABASE_FILE = "DungeonDatabase.json";
+    protected internal const string ENTITY_POOL_FILE = "EntityPool.json";
+    protected internal const string PLAYER_NAME_PREF_KEY = "PLAYER_NAME";
+    protected internal const string DEFAULT_PLAYER_NAME = "Warden";
     
-    private bool isPaused = false;
-    private Action pendingNameConfirmAction;
+    protected internal bool isPaused = false;
+    protected internal Action pendingNameConfirmAction;
     
     /// <summary>
     /// Kayıtlı oyun var mı kontrol et
@@ -783,47 +781,13 @@ public class PauseManager : MonoBehaviour
             return;
         }
         
-        string saveFolderPath = GetSaveFolderPath();
-        
         try
         {
-            // 1. GameState dosyası
-            GameState gameState = GameManager.Instance.GetGameState();
-            if (gameState == null)
-            {
-                Debug.LogError("❌ GameState null!");
-                return;
-            }
+            // GameManager üzerinden kayıt yap
+            GameManager.Instance.SaveGameState();
             
-            string gameStateJson = JsonUtility.ToJson(gameState, true);
-            string gameStatePath = Path.Combine(saveFolderPath, GAME_STATE_FILE);
-            File.WriteAllText(gameStatePath, gameStateJson);
-            
-            // 2. DungeonDatabase dosyası
-            DungeonDatabase dungeonDatabase = DungeonManager.Instance.GetDungeonDatabase();
-            if (dungeonDatabase == null)
-            {
-                Debug.LogError("❌ DungeonDatabase null!");
-                return;
-            }
-            
-            dungeonDatabase.lastUpdateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-            string dungeonDatabaseJson = JsonUtility.ToJson(dungeonDatabase, true);
-            string dungeonDatabasePath = Path.Combine(saveFolderPath, DUNGEON_DATABASE_FILE);
-            File.WriteAllText(dungeonDatabasePath, dungeonDatabaseJson);
-            
-            // 3. EntityPool dosyası
-            EntityPool entityPool = GameManager.Instance.GetEntityPool();
-            if (entityPool == null)
-            {
-                Debug.LogError("❌ EntityPool null!");
-                return;
-            }
-            
-            entityPool.lastUpdateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-            string entityPoolJson = JsonUtility.ToJson(entityPool, true);
-            string entityPoolPath = Path.Combine(saveFolderPath, ENTITY_POOL_FILE);
-            File.WriteAllText(entityPoolPath, entityPoolJson);
+            // DungeonManager'ı kaydet
+            DungeonManager.Instance.SaveDungeonDatabase();
             
             Debug.Log($"💾 Oyun kaydedildi: GameState, DungeonDatabase, EntityPool");
         }
