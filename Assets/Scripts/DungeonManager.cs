@@ -296,12 +296,18 @@ public class DungeonManager : MonoBehaviour
         dungeonData.registeredEntityIDs.Add(entityData.ID);
         
         string chaosReason;
-        float chaosChange = CalculateChaosDelta(dungeonData, entityData, targetDungeonLocation, out chaosReason);
+        List<string> chaosDetailEvents;
+        float chaosChange = CalculateChaosDelta(dungeonData, entityData, targetDungeonLocation, dungeonID, out chaosReason, out chaosDetailEvents);
         dungeonDatabase.globalChaos += chaosChange;
         
         string chaosChangeText = chaosChange >= 0 ? $"+{chaosChange:F1}" : $"{chaosChange:F1}";
         string entityDisplayName = entityData.Name != EntityName.Null ? entityData.Name.ToString() : $"ID {entityData.ID}";
         Debug.Log($"✅ Entity {entityData.ID} ({entityDisplayName}) {dungeonID} dungeon'ına kaydedildi. Global Chaos: {dungeonDatabase.globalChaos - chaosChange:F1} → {dungeonDatabase.globalChaos:F1} ({chaosChangeText}) [{chaosReason}]");
+        
+        if (chaosDetailEvents != null && chaosDetailEvents.Count > 0)
+        {
+            dailyChaosEvents.AddRange(chaosDetailEvents);
+        }
         
         dailyChaosEvents.Add($"{entityDisplayName} → {dungeonID} ({chaosReason}): {chaosChangeText}");
         if (dungeonDatabase.pendingChaosEvents == null)
@@ -321,15 +327,25 @@ public class DungeonManager : MonoBehaviour
     /// <summary>
     /// ENTITY yerleşimindeki kaos değişimini hesapla
     /// </summary>
-    private float CalculateChaosDelta(DungeonData dungeonData, EntityData newEntity, DungeonLocation targetDungeonLocation, out string reason)
+    private float CalculateChaosDelta(
+        DungeonData dungeonData,
+        EntityData newEntity,
+        DungeonLocation targetDungeonLocation,
+        string dungeonID,
+        out string reason,
+        out List<string> eventEntries)
     {
         reason = "Bilinmeyen";
+        eventEntries = null;
         
         if (newEntity == null)
         {
             Debug.LogWarning("⚠️ CalculateChaosDelta: newEntity null!");
             return 0f;
         }
+        
+        string entityDisplayName = GetEntityDisplayName(newEntity);
+        string locationDisplayName = targetDungeonLocation.ToString();
         
         float chaosDelta = 0f;
         bool isBestZone = newEntity.BestZone != null && newEntity.BestZone.Contains(targetDungeonLocation);
@@ -341,20 +357,24 @@ public class DungeonManager : MonoBehaviour
         {
             chaosDelta -= 1f;
             baseReason = "Best zone";
+            AppendEventEntry(ref eventEntries, $"[Zone Bonus] {entityDisplayName} → {locationDisplayName} (Best Zone, -1 Chaos)");
         }
         else if (isAcceptableZone)
         {
             baseReason = "Acceptable zone";
+            AppendEventEntry(ref eventEntries, $"[Zone Neutral] {entityDisplayName} → {locationDisplayName} (Acceptable, ±0)");
         }
         else if (isForbiddenZone)
         {
             chaosDelta += 1f;
             baseReason = "Forbidden zone";
+            AppendEventEntry(ref eventEntries, $"[Zone Penalty] {entityDisplayName} → {locationDisplayName} (Forbidden, +1 Chaos)");
         }
         else
         {
             chaosDelta += 1f;
             baseReason = "Unlisted zone";
+            AppendEventEntry(ref eventEntries, $"[Zone Penalty] {entityDisplayName} → {locationDisplayName} (Unknown, +1 Chaos)");
         }
         
         List<string> modifiers = new List<string>();
@@ -363,24 +383,36 @@ public class DungeonManager : MonoBehaviour
         {
             bool hasEnemyInside = false;
             bool hasFriendInside = false;
+            EntityData enemyEntityData = null;
+            EntityData friendEntityData = null;
             
             foreach (int existingEntityID in dungeonData.registeredEntityIDs)
             {
                 if (existingEntityID == newEntity.ID) continue;
                 
                 EntityData existingEntity = GameManager.Instance != null ? GameManager.Instance.GetEntityByID(existingEntityID) : null;
+                if (existingEntity == null)
+                {
+                    continue;
+                }
+                
                 bool enemy = EntityRelations.AreEnemies(newEntity.ID, existingEntityID, newEntity, existingEntity);
                 bool friend = EntityRelations.AreFriends(newEntity.ID, existingEntityID);
                 
                 if (enemy)
                 {
                     hasEnemyInside = true;
+                    enemyEntityData = existingEntity;
                     break; // Düşman bulunduğunda öncelik ver
                 }
                 
                 if (friend)
                 {
                     hasFriendInside = true;
+                    if (friendEntityData == null)
+                    {
+                        friendEntityData = existingEntity;
+                    }
                 }
             }
             
@@ -388,11 +420,19 @@ public class DungeonManager : MonoBehaviour
             {
                 chaosDelta += 2f;
                 modifiers.Add("Enemy nearby +2");
+                string enemyName = GetEntityDisplayName(enemyEntityData);
+                AppendEventEntry(
+                    ref eventEntries,
+                    $"[Düşman Çatışması] {entityDisplayName} × {enemyName} @ {dungeonID} (+2 Chaos)");
             }
             else if (hasFriendInside)
             {
                 chaosDelta += 1f;
                 modifiers.Add("Friend nearby +1");
+                string friendName = GetEntityDisplayName(friendEntityData);
+                AppendEventEntry(
+                    ref eventEntries,
+                    $"[Dost Yakınlığı] {entityDisplayName} + {friendName} @ {dungeonID} (+1 Chaos)");
             }
         }
         
@@ -500,6 +540,21 @@ public class DungeonManager : MonoBehaviour
         }
         
         return false;
+    }
+
+    private static void AppendEventEntry(ref List<string> eventEntries, string entry)
+    {
+        if (string.IsNullOrEmpty(entry))
+        {
+            return;
+        }
+        
+        if (eventEntries == null)
+        {
+            eventEntries = new List<string>();
+        }
+        
+        eventEntries.Add(entry);
     }
     
     
@@ -842,6 +897,20 @@ public class DungeonManager : MonoBehaviour
         return lastDailyChaosEvents;
     }
     
+    private string GetEntityDisplayName(EntityData entity)
+    {
+        if (entity == null)
+        {
+            return "Unknown";
+        }
+        
+        string rawName = entity.Name != EntityName.Null
+            ? entity.Name.ToString()
+            : ((EntityName)entity.ID).ToString();
+        
+        return NormalizeEntityName(rawName);
+    }
+    
     private string GetEntityDisplayName(int entityID)
     {
         string rawName = null;
@@ -851,9 +920,7 @@ public class DungeonManager : MonoBehaviour
             EntityData entity = GameManager.Instance.GetEntityByID(entityID);
             if (entity != null)
             {
-                rawName = entity.Name != EntityName.Null
-                    ? entity.Name.ToString()
-                    : ((EntityName)entity.ID).ToString();
+                return GetEntityDisplayName(entity);
             }
         }
         

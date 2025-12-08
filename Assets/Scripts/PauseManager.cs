@@ -78,6 +78,38 @@ public class PauseManager : MonoBehaviour
         string gameStatePath = Path.Combine(saveFolderPath, GAME_STATE_FILE);
         return File.Exists(gameStatePath);
     }
+    
+    /// <summary>
+    /// Button durumlarını güncelle (kayıt varsa/yoksa)
+    /// </summary>
+    private void RefreshButtonStates()
+    {
+        bool hasSave = HasSavedGame();
+        
+        // Resume butonu - Sadece kayıt varsa aktif
+        if (resume != null)
+        {
+            resume.interactable = hasSave;
+            
+            // Buton rengini de değiştir (opsiyonel)
+            ColorBlock colors = resume.colors;
+            colors.normalColor = hasSave ? Color.white : new Color(0.5f, 0.5f, 0.5f, 1f);
+            resume.colors = colors;
+        }
+        
+        // Load butonu - Sadece kayıt varsa aktif
+        if (load != null)
+        {
+            load.interactable = hasSave;
+            
+            // Buton rengini de değiştir (opsiyonel)
+            ColorBlock colors = load.colors;
+            colors.normalColor = hasSave ? Color.white : new Color(0.5f, 0.5f, 0.5f, 1f);
+            load.colors = colors;
+        }
+        
+        Debug.Log($"🔄 Button durumları güncellendi. Kayıtlı oyun: {(hasSave ? "VAR ✅" : "YOK ❌")}");
+    }
 
     void Awake()
     {
@@ -91,6 +123,12 @@ public class PauseManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+    }
+    
+    void OnEnable()
+    {
+        // GameObject her aktif olduğunda button durumlarını güncelle
+        RefreshButtonStates();
     }
     
     void Start()
@@ -139,6 +177,9 @@ public class PauseManager : MonoBehaviour
         // New Game confirmation button'larını ayarla
         SetupNewGameConfirmationButtons();
         SetupNameInputPanelButtons();
+        
+        // Button durumlarını güncelle
+        RefreshButtonStates();
     }
     
     /// <summary>
@@ -321,7 +362,7 @@ public class PauseManager : MonoBehaviour
         if (Directory.Exists(saveFolderPath))
         {
             UnityEditor.EditorUtility.RevealInFinder(saveFolderPath);
-        }
+        } 
         #endif
     }
     
@@ -922,6 +963,9 @@ public class PauseManager : MonoBehaviour
             }
             
             Debug.Log("✅ Eski kayıtlar temizlendi!");
+            
+            // Button durumlarını güncelle
+            RefreshButtonStates();
         }
         catch (Exception e)
         {

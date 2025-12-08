@@ -820,7 +820,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_PressedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: 37af1c74e245149fc9020d659f2d4149, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -1311,7 +1311,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_PressedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: 37af1c74e245149fc9020d659f2d4149, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -2548,7 +2548,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_PressedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: 37af1c74e245149fc9020d659f2d4149, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -3083,7 +3083,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_PressedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: 37af1c74e245149fc9020d659f2d4149, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -3324,7 +3324,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_PressedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: 37af1c74e245149fc9020d659f2d4149, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -3445,7 +3445,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_PressedSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 1447960801, guid: 9f866b4e0c0f24282a6e5c49c4be4441, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: 37af1c74e245149fc9020d659f2d4149, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted

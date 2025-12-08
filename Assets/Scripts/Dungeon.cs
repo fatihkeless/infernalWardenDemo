@@ -314,17 +314,26 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
             return;
         }
         
-        // Entity'nin bu dungeon'a uygun olup olmadığını kontrol et
-        bool isCorrectDungeon = CheckIfEntityBelongsToDungeon(selectedEntity);
-        
-        if (isCorrectDungeon)
+        // Entity'nin bu dungeon'daki zone türünü belirle
+        string zoneType = "Unknown";
+        if (selectedEntity.BestZone != null && selectedEntity.BestZone.Contains(dungeonLocationType))
         {
-            Debug.Log($"✅ Entity {GetEntityDisplayName(selectedEntity)} doğru dungeon'a ({dungeonID}) yerleştirildi!");
+            zoneType = "Best Zone";
+        }
+        else if (selectedEntity.AcceptableZones != null && selectedEntity.AcceptableZones.Contains(dungeonLocationType))
+        {
+            zoneType = "Acceptable Zone";
+        }
+        else if (selectedEntity.ForbiddenZones != null && selectedEntity.ForbiddenZones.Contains(dungeonLocationType))
+        {
+            zoneType = "Forbidden Zone";
         }
         else
         {
-            Debug.LogWarning($"⚠️ Entity {GetEntityDisplayName(selectedEntity)} yanlış veya alakasız bir dungeon'a ({dungeonID}) yerleştirildi!");
+            zoneType = "Unlisted Zone";
         }
+        
+        Debug.Log($"✅ Entity {GetEntityDisplayName(selectedEntity)} → {dungeonID} ({zoneType}) yerleştirildi!");
         
         // Entity'yi dungeon'a kaydet ve chaos değişimini uygula
         DungeonManager.Instance.RegisterEntityToDungeon(
@@ -438,16 +447,35 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
     
     /// <summary>
     /// Entity'nin bu dungeon'a ait olup olmadığını kontrol et
+    /// Best Zone, Acceptable Zone veya Forbidden Zone'da olabilir (hepsi geçerli yerleştirme)
     /// </summary>
     private bool CheckIfEntityBelongsToDungeon(EntityData entity)
     {
-        if (entity.AcceptableZones == null || entity.AcceptableZones.Count == 0)
+        if (entity == null)
         {
             return false;
         }
         
-        // Entity'nin DungeonLocation listesinde bu dungeon'ın tipi var mı?
-        return entity.AcceptableZones.Contains(dungeonLocationType);
+        // Best Zone'da mı?
+        if (entity.BestZone != null && entity.BestZone.Contains(dungeonLocationType))
+        {
+            return true;
+        }
+        
+        // Acceptable Zone'da mı?
+        if (entity.AcceptableZones != null && entity.AcceptableZones.Contains(dungeonLocationType))
+        {
+            return true;
+        }
+        
+        // Forbidden Zone'da mı?
+        if (entity.ForbiddenZones != null && entity.ForbiddenZones.Contains(dungeonLocationType))
+        {
+            return true;
+        }
+        
+        // Hiçbir listede yoksa, "unlisted" zone olarak kabul edilir (yine de yerleştirilebilir)
+        return true;
     }
     
     /// <summary>

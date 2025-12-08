@@ -49,6 +49,18 @@ public class GameManager : MonoBehaviour
     [SerializeField] private bool useDailyRoutineQueue = true;
     [SerializeField] private DailyRout dailyRoutineSource;
     
+    [Header("Dialogue Animation Settings")]
+    [SerializeField] [Range(0.001f, 0.3f)] private float dialogueTypewriterSpeed = 0.1f; // Kelime başına süre (saniye)
+    [SerializeField] private bool useTypewriterEffect = true; // Typewriter efektini aç/kapat
+    [SerializeField] private bool useFadeInEffect = true; // Fade-in efektini kullan (transparanlıktan gelme)
+    [SerializeField] [Range(0.05f, 0.5f)] private float wordFadeDuration = 0.2f; // Her kelimenin fade süresi
+    private Dictionary<Text, Coroutine> activeTypewriterCoroutines = new Dictionary<Text, Coroutine>();
+    
+    [Header("Button Animation Settings")]
+    [SerializeField] [Range(0.1f, 1f)] private float buttonFadeDuration = 0.3f; // Buton fade süresi
+    [SerializeField] private bool useButtonFadeEffect = true; // Buton fade efektini aç/kapat
+    private Dictionary<CanvasGroup, Coroutine> activeButtonFadeCoroutines = new Dictionary<CanvasGroup, Coroutine>();
+    
     // Entity görünürlük kontrolü
     private bool isEntityVisible = false;
     private const float FINAL_DIALOGUE_DURATION = 0.5f; // Son dialogue gösterilme süresi (saniye)
@@ -67,6 +79,10 @@ public class GameManager : MonoBehaviour
     
     public event Action<DailyChaosRecord> OnChaosReportGenerated;
     private DailyChaosRecord latestChaosReport;
+
+    public Image chaosFillImg;
+    [SerializeField] private float chaosFillAnimationDuration = 0.75f;
+    private Coroutine chaosFillRoutine;
     
     // Dialogue sistemi için
     private int currentDialogueIndex = 0; // Şu anki dialogue index'i
@@ -93,6 +109,7 @@ public class GameManager : MonoBehaviour
         {
             Destroy(gameObject);
         }
+       
     }
     
     void Start()
@@ -301,7 +318,8 @@ public class GameManager : MonoBehaviour
         if (Dialogue != null && currentEntity.Dialogue != null && currentEntity.Dialogue.Count > 2)
         {
             string finalLine = currentEntity.Dialogue[currentEntity.Dialogue.Count - 1];
-            Dialogue.text = ReplacePlayerNameTokens(finalLine); // Son dialogue
+            string processedLine = ReplacePlayerNameTokens(finalLine);
+            ShowDialogueWithTypewriter(processedLine); // Typewriter efekti ile göster
             Debug.Log($"💬 Son dialogue gösteriliyor: {finalLine.Substring(0, Mathf.Min(30, finalLine.Length))}...");
         }
         
@@ -766,6 +784,9 @@ public class GameManager : MonoBehaviour
     {
         Dungeon.SetSelectedEntity(null);
         
+        // Tüm typewriter efektlerini durdur
+        StopAllTypewriterEffects();
+        
         if (NameOrigin != null) NameOrigin.text = "";
         if (Element != null) Element.text = "";
         if (DangerLevel != null) DangerLevel.text = "";
@@ -974,10 +995,17 @@ public class GameManager : MonoBehaviour
             return;
         }
         
-        // Dialogue göster (liste varsa)
+        // Dialogue göster (liste varsa) - Typewriter efekti ile
         if (Dialogue != null)
         {
-            Dialogue.text = GetRandomDialogue(entity);
+            string dialogueText = GetRandomDialogue(entity);
+            ShowDialogueWithTypewriter(dialogueText);
+        }
+
+        // Entity name'i typewriter efekti ile göster
+        if(entityNameUi != null)
+        {
+            ShowTextWithTypewriter(entityNameUi, GetEntityDisplayName(entity));
         }
         
         // Diğer UI elementleri buraya eklenebilir
@@ -1051,6 +1079,9 @@ public class GameManager : MonoBehaviour
         // Dialogue
         if (!visible)
         {
+            // Tüm typewriter efektlerini durdur
+            StopAllTypewriterEffects();
+            
             if (Dialogue != null) Dialogue.text = "";
         }
         else
@@ -1069,7 +1100,22 @@ public class GameManager : MonoBehaviour
         if (NextEntityButton != null)
         {
             NextEntityButton.interactable = !visible;
-            NextEntityButton.gameObject.SetActive(!visible);
+            
+            if (useButtonFadeEffect)
+            {
+                if (!visible) // NextButton entity gizliyken aktif
+                {
+                    FadeInButton(NextEntityButton.gameObject);
+                }
+                else
+                {
+                    FadeOutButton(NextEntityButton.gameObject);
+                }
+            }
+            else
+            {
+                NextEntityButton.gameObject.SetActive(!visible);
+            }
         }
     }
     
@@ -1081,25 +1127,339 @@ public class GameManager : MonoBehaviour
         if (RejectButton != null)
         {
             RejectButton.interactable = interactable;
-            RejectButton.gameObject.SetActive(interactable);
+            if (useButtonFadeEffect)
+            {
+                if (interactable)
+                {
+                    FadeInButton(RejectButton.gameObject);
+                }
+                else
+                {
+                    FadeOutButton(RejectButton.gameObject);
+                }
+            }
+            else
+            {
+                RejectButton.gameObject.SetActive(interactable);
+            }
         }
         
         if (AcceptButton != null)
         {
             AcceptButton.interactable = interactable;
-            AcceptButton.gameObject.SetActive(interactable);
+            if (useButtonFadeEffect)
+            {
+                if (interactable)
+                {
+                    FadeInButton(AcceptButton.gameObject);
+                }
+                else
+                {
+                    FadeOutButton(AcceptButton.gameObject);
+                }
+            }
+            else
+            {
+                AcceptButton.gameObject.SetActive(interactable);
+            }
         }
         
         if (WaitlistButton != null)
         {
             WaitlistButton.interactable = interactable;
-            WaitlistButton.gameObject.SetActive(interactable);
+            if (useButtonFadeEffect)
+            {
+                if (interactable)
+                {
+                    FadeInButton(WaitlistButton.gameObject);
+                }
+                else
+                {
+                    FadeOutButton(WaitlistButton.gameObject);
+                }
+            }
+            else
+            {
+                WaitlistButton.gameObject.SetActive(interactable);
+            }
+        }
+
+        if(entityNameUi != null)
+        {
+            entityNameUi.gameObject.SetActive(interactable);
         }
     }
     
     void Update()
     {
         // Chaos sadece gün sonu raporlarında gösteriliyor; burada per-frame güncelleme yok.
+    }
+    
+    /// <summary>
+    /// Dialogue textini typewriter efekti ile göster
+    /// </summary>
+    private void ShowDialogueWithTypewriter(string fullText)
+    {
+        ShowTextWithTypewriter(Dialogue, fullText);
+    }
+    
+    /// <summary>
+    /// Herhangi bir Text component'ine typewriter efekti ile yaz
+    /// </summary>
+    private void ShowTextWithTypewriter(Text targetText, string fullText)
+    {
+        if (targetText == null)
+        {
+            return;
+        }
+        
+        // Bu text için önceki typewriter coroutine'ini durdur
+        if (activeTypewriterCoroutines.ContainsKey(targetText) && activeTypewriterCoroutines[targetText] != null)
+        {
+            StopCoroutine(activeTypewriterCoroutines[targetText]);
+            activeTypewriterCoroutines.Remove(targetText);
+        }
+        
+        // Eğer typewriter efekti kapalıysa, direkt göster
+        if (!useTypewriterEffect)
+        {
+            targetText.text = fullText;
+            return;
+        }
+        
+        // Yeni typewriter coroutine'ini başlat ve kaydet
+        Coroutine newCoroutine = StartCoroutine(TypewriterEffect(targetText, fullText));
+        activeTypewriterCoroutines[targetText] = newCoroutine;
+    }
+    
+    /// <summary>
+    /// Typewriter efekti coroutine - kelimeleri fade-in ile gösterir
+    /// </summary>
+    private IEnumerator TypewriterEffect(Text targetText, string fullText)
+    {
+        if (targetText == null || string.IsNullOrEmpty(fullText))
+        {
+            if (targetText != null && activeTypewriterCoroutines.ContainsKey(targetText))
+            {
+                activeTypewriterCoroutines.Remove(targetText);
+            }
+            yield break;
+        }
+        
+        targetText.text = "";
+        targetText.supportRichText = true; // Rich text'i aktif et
+        
+        // Metni kelimelere ayır
+        string[] words = fullText.Split(' ');
+        string displayedText = "";
+        
+        for (int i = 0; i < words.Length; i++)
+        {
+            string word = words[i];
+            
+            if (useFadeInEffect)
+            {
+                // Fade-in animasyonu ile kelimeyi göster
+                float elapsed = 0f;
+                
+                while (elapsed < wordFadeDuration)
+                {
+                    elapsed += Time.deltaTime;
+                    float t = Mathf.Clamp01(elapsed / wordFadeDuration);
+                    
+                    // Alpha değerini 0'dan 255'e (hex: 00'dan FF'e) lerp
+                    byte alpha = (byte)(255 * t);
+                    string alphaHex = alpha.ToString("X2"); // Hex formatında (00-FF)
+                    
+                    // Orijinal text color'ı al
+                    Color textColor = targetText.color;
+                    string colorHex = ColorUtility.ToHtmlStringRGB(textColor);
+                    
+                    // Şu ana kadar gösterilen text + yeni kelime (fade-in ile)
+                    string currentWord = $"<color=#{colorHex}{alphaHex}>{word}</color>";
+                    targetText.text = displayedText + (i > 0 ? " " : "") + currentWord;
+                    
+                    yield return null;
+                }
+                
+                // Kelimeyi tam opak olarak ekle
+                displayedText += (i > 0 ? " " : "") + word;
+                targetText.text = displayedText;
+                
+                // Sonraki kelimeye geçmeden önce bekle (fade süresinden fazla ise)
+                if (dialogueTypewriterSpeed > wordFadeDuration)
+                {
+                    yield return new WaitForSeconds(dialogueTypewriterSpeed - wordFadeDuration);
+                }
+            }
+            else
+            {
+                // Fade yok, sadece kelime kelime göster
+                displayedText += (i > 0 ? " " : "") + word;
+                targetText.text = displayedText;
+                yield return new WaitForSeconds(dialogueTypewriterSpeed);
+            }
+        }
+        
+        // Tamamlandığında dictionary'den sil
+        if (activeTypewriterCoroutines.ContainsKey(targetText))
+        {
+            activeTypewriterCoroutines.Remove(targetText);
+        }
+    }
+    
+    /// <summary>
+    /// Tüm aktif typewriter animasyonlarını durdur
+    /// </summary>
+    private void StopAllTypewriterEffects()
+    {
+        foreach (var kvp in activeTypewriterCoroutines)
+        {
+            if (kvp.Value != null)
+            {
+                StopCoroutine(kvp.Value);
+            }
+        }
+        activeTypewriterCoroutines.Clear();
+    }
+    
+    // ========== BUTTON FADE ANIMATION ==========
+    
+    /// <summary>
+    /// Button veya GameObject'i fade-in efekti ile göster
+    /// </summary>
+    private void FadeInButton(GameObject buttonObj)
+    {
+        if (buttonObj == null)
+        {
+            return;
+        }
+        
+        // GameObject'i aktif et
+        buttonObj.SetActive(true);
+        
+        if (!useButtonFadeEffect)
+        {
+            return;
+        }
+        
+        // CanvasGroup yoksa ekle
+        CanvasGroup canvasGroup = buttonObj.GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+        {
+            canvasGroup = buttonObj.AddComponent<CanvasGroup>();
+        }
+        
+        // Önceki fade animasyonunu durdur
+        if (activeButtonFadeCoroutines.ContainsKey(canvasGroup) && activeButtonFadeCoroutines[canvasGroup] != null)
+        {
+            StopCoroutine(activeButtonFadeCoroutines[canvasGroup]);
+            activeButtonFadeCoroutines.Remove(canvasGroup);
+        }
+        
+        // Yeni fade-in animasyonunu başlat
+        Coroutine fadeCoroutine = StartCoroutine(FadeInCanvasGroup(canvasGroup));
+        activeButtonFadeCoroutines[canvasGroup] = fadeCoroutine;
+    }
+    
+    /// <summary>
+    /// Button veya GameObject'i fade-out efekti ile gizle
+    /// </summary>
+    private void FadeOutButton(GameObject buttonObj)
+    {
+        if (buttonObj == null)
+        {
+            return;
+        }
+        
+        // CanvasGroup yoksa direkt gizle
+        CanvasGroup canvasGroup = buttonObj.GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+        {
+            buttonObj.SetActive(false);
+            return;
+        }
+        
+        // Önceki fade animasyonunu durdur
+        if (activeButtonFadeCoroutines.ContainsKey(canvasGroup) && activeButtonFadeCoroutines[canvasGroup] != null)
+        {
+            StopCoroutine(activeButtonFadeCoroutines[canvasGroup]);
+            activeButtonFadeCoroutines.Remove(canvasGroup);
+        }
+        
+        // Yeni fade-out animasyonunu başlat
+        Coroutine fadeCoroutine = StartCoroutine(FadeOutCanvasGroup(canvasGroup, buttonObj));
+        activeButtonFadeCoroutines[canvasGroup] = fadeCoroutine;
+    }
+    
+    /// <summary>
+    /// CanvasGroup'u fade-in ile göster
+    /// </summary>
+    private IEnumerator FadeInCanvasGroup(CanvasGroup canvasGroup)
+    {
+        if (canvasGroup == null)
+        {
+            yield break;
+        }
+        
+        canvasGroup.alpha = 0f;
+        float elapsed = 0f;
+        
+        while (elapsed < buttonFadeDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / buttonFadeDuration);
+            canvasGroup.alpha = t;
+            yield return null;
+        }
+        
+        canvasGroup.alpha = 1f;
+        
+        // Tamamlandığında dictionary'den sil
+        if (activeButtonFadeCoroutines.ContainsKey(canvasGroup))
+        {
+            activeButtonFadeCoroutines.Remove(canvasGroup);
+        }
+    }
+    
+    /// <summary>
+    /// CanvasGroup'u fade-out ile gizle
+    /// </summary>
+    private IEnumerator FadeOutCanvasGroup(CanvasGroup canvasGroup, GameObject targetObj)
+    {
+        if (canvasGroup == null)
+        {
+            if (targetObj != null)
+            {
+                targetObj.SetActive(false);
+            }
+            yield break;
+        }
+        
+        float elapsed = 0f;
+        float startAlpha = canvasGroup.alpha;
+        
+        while (elapsed < buttonFadeDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / buttonFadeDuration);
+            canvasGroup.alpha = Mathf.Lerp(startAlpha, 0f, t);
+            yield return null;
+        }
+        
+        canvasGroup.alpha = 0f;
+        
+        // Animasyon bitince GameObject'i deaktive et
+        if (targetObj != null)
+        {
+            targetObj.SetActive(false);
+        }
+        
+        // Tamamlandığında dictionary'den sil
+        if (activeButtonFadeCoroutines.ContainsKey(canvasGroup))
+        {
+            activeButtonFadeCoroutines.Remove(canvasGroup);
+        }
     }
     
     /// <summary>
@@ -1201,16 +1561,55 @@ public class GameManager : MonoBehaviour
     
     private void UpdateChaosUI(DailyChaosRecord report)
     {
+        if (report == null)
+        {
+            return;
+        }
+        
+        float normalized = Mathf.Clamp01(report.chaosValue / 100f);
+        
         if (AverageStabilityFill != null)
         {
-            float normalized = Mathf.Clamp01(report.chaosValue / 100f);
             AverageStabilityFill.fillAmount = normalized;
+        }
+        
+        if (chaosFillImg != null)
+        {
+            chaosFillImg.gameObject.SetActive(true);
+            if (chaosFillRoutine != null)
+            {
+                StopCoroutine(chaosFillRoutine);
+            }
+            chaosFillRoutine = StartCoroutine(AnimateChaosFill(normalized));
         }
         
         if (AverageStabilityText != null)
         {
             AverageStabilityText.text = $"Chaos Points: {report.chaosValue:F1}";
         }
+    }
+    
+    private IEnumerator AnimateChaosFill(float targetFill)
+    {
+        if (chaosFillImg == null)
+        {
+            yield break;
+        }
+        
+        float startFill = chaosFillImg.fillAmount;
+        float duration = Mathf.Max(0.01f, chaosFillAnimationDuration);
+        float elapsed = 0f;
+        
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            chaosFillImg.fillAmount = Mathf.Lerp(startFill, targetFill, t);
+            yield return null;
+        }
+        
+        chaosFillImg.fillAmount = targetFill;
+        chaosFillRoutine = null;
     }
     
     private string GetEntityDisplayName(EntityData entity)
@@ -1274,6 +1673,51 @@ public class GameManager : MonoBehaviour
         // UI güncellemeleri
         UpdateDayUI();
         
+        // Chaos UI'yi güncelle (eğer kayıt yüklenmiş ve chaos raporu varsa)
+        if (DungeonManager.Instance != null)
+        {
+            DailyChaosRecord currentReport = DungeonManager.Instance.GetLatestChaosReport();
+            if (currentReport != null)
+            {
+                // Mevcut chaos değerini göster (animasyonsuz)
+                if (chaosFillImg != null)
+                {
+                    float normalized = Mathf.Clamp01(currentReport.chaosValue / 100f);
+                    chaosFillImg.fillAmount = normalized;
+                    chaosFillImg.gameObject.SetActive(true);
+                }
+                
+                if (AverageStabilityFill != null)
+                {
+                    float normalized = Mathf.Clamp01(currentReport.chaosValue / 100f);
+                    AverageStabilityFill.fillAmount = normalized;
+                }
+                
+                if (AverageStabilityText != null)
+                {
+                    AverageStabilityText.text = $"Chaos Points: {currentReport.chaosValue:F1}";
+                }
+            }
+            else
+            {
+                // Yeni oyun - chaos fill image'i gizle
+                if (chaosFillImg != null)
+                {
+                    chaosFillImg.fillAmount = 0f;
+                    chaosFillImg.gameObject.SetActive(false);
+                }
+            }
+        }
+        else
+        {
+            // DungeonManager yok - chaos fill image'i gizle
+            if (chaosFillImg != null)
+            {
+                chaosFillImg.fillAmount = 0f;
+                chaosFillImg.gameObject.SetActive(false);
+            }
+        }
+        
         // Button event'lerini bağla
         SetupButtons();
         
@@ -1321,6 +1765,13 @@ public class GameManager : MonoBehaviour
         
         // UI güncellemeleri
         UpdateDayUI();
+        
+        // Chaos fill image'i sıfırla
+        if (chaosFillImg != null)
+        {
+            chaosFillImg.fillAmount = 0f;
+            chaosFillImg.gameObject.SetActive(false);
+        }
         
         // Kayıt yap
         SaveGameState();
