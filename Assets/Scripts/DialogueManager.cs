@@ -42,13 +42,13 @@ public class DialogueManager : MonoBehaviour
         }
         
         string allDialogues = "";
-        int dialogueCount = entity.Dialogue.Count - 1; // Son dialogue hariç
+        int dialogueCount = entity.Dialogue.Count; // Son dialogue hariç
         
         for (int i = 0; i < dialogueCount; i++)
         {
             allDialogues += entity.Dialogue[i];
             
-            if (i < dialogueCount - 1)
+            if (i < dialogueCount)
             {
                 allDialogues += "\n";
             }
@@ -60,14 +60,31 @@ public class DialogueManager : MonoBehaviour
     /// <summary>
     /// Son dialogue'u al
     /// </summary>
-    public string GetFinalDialogue(EntityData entity)
+    public string GetFinalDialogue(EntityData entity, bool isAccepted)
     {
-        if (entity == null || entity.Dialogue == null || entity.Dialogue.Count == 0)
+        if (entity == null)
         {
             return "";
         }
         
-        string finalLine = entity.Dialogue[entity.Dialogue.Count - 1];
+        string finalLine;
+        if (isAccepted)
+        {
+            if (entity.PlacedSuccess == null)
+            {
+                return "";
+            }
+            finalLine = entity.PlacedSuccess;
+        }
+        else
+        {
+            if (entity.NotPlaced == null)
+            {
+                return "";
+            }
+            finalLine = entity.NotPlaced;
+        }
+        
         return ReplacePlayerNameTokens(finalLine);
     }
     

@@ -100,7 +100,15 @@ public class DailyRoutineInitializer : MonoBehaviour
             conditionType = EventConditionType.ListGiven,
             entityA = EntityName.KAL_EN,
             entityB = EntityName.Npc,
-            eventResult = "Kalen List Given"
+            eventResult = "Kalen List Given",
+            specialList = new List<EntityName>()
+            {
+                EntityName.DRASK,     // 1. kişi
+                EntityName.GORUM,     // 2. kişi
+                EntityName.KAL_EN     // 3. kişi - BU İPTAL EDİLİRSE ÖZEL ENDİNG
+            },
+            listTargetEntity = "KAL_EN",
+            specialEndingVideo = "KalenEnding"  // 3. kişi (Kal'en) iptal edilirse oynatılacak
         });
 
         routineSO.DailyRoutineDatas.Add(day5);

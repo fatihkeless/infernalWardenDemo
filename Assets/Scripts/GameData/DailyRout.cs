@@ -25,11 +25,18 @@ public class DailyEvent
     public EntityName entityA;       // örn: Zephra
     public EntityName entityB;       // örn: Khor'Vak
     public string eventResult;       // örn: "Khorvak Ending"
+    
+    // ListGiven eventi için özel liste
+    public List<EntityName> specialList = new List<EntityName>(); // 3 kişilik özel liste
+    public string listTargetEntity;  // Liste hedefi (örn: "KAL_EN")
+    public string specialEndingVideo; // 3. kişi iptal edilirse oynatılacak video/ending ismi
+    public UnityEngine.GameObject bookPage; // BookScript'e eklenecek sayfa GameObject'i (Unity Editor'da atanacak)
 }
 
 public enum EventConditionType
 {
     SameDungeon,    // aynı dungeon’a konursa
-    ListGiven,      // oyuncuya özel liste verilecek gün
+    ListGiven,      // oyuncuya özel 3 kişilik liste verilecek - bu 3 kişi gelene kadar devam eder
+                    // eğer 3. kişi execute edilirse özel ending tetiklenir
     DemoEnd,
 }

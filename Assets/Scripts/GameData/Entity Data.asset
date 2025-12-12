@@ -34,6 +34,8 @@ MonoBehaviour:
       Ashpit, Ashvault\u2026 they would peel me apart grain by grain."
     - "So this is where you decide to put me\u2026 Your choice reveals more about
       you than you think."
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 1
     Image: {fileID: 21300000, guid: de8030bae6ec24bd5a54ee84b276841d, type: 3}
     Name: 1
@@ -50,6 +52,8 @@ MonoBehaviour:
     - I need a home. or a grave...
     - Where will you place a creature like me?
     - Here? Interesting choice.
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 2
     Image: {fileID: 21300000, guid: c5561f6a962ee42118c908a0d38984a8, type: 3}
     Name: 2
@@ -64,6 +68,8 @@ MonoBehaviour:
     BookInfo: []
     Notes: []
     Dialogue: []
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 3
     Image: {fileID: 21300000, guid: 8fb957d19eefd4cad8c6de22d1013be0, type: 3}
     Name: 3
@@ -83,6 +89,8 @@ MonoBehaviour:
       you understand where to place me.\""
     - "\"I do not\u2026 blame you, [Player Name]. You are still learning.\""
     - "I always hear you\u2026 even when you don\u2019t speak."
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 4
     Image: {fileID: 21300000, guid: ec46cf352580b405ea73d1861649e44b, type: 3}
     Name: 5
@@ -103,6 +111,8 @@ MonoBehaviour:
     - They call me Killer frost. But you can also call me Kal'en
     - Winter is not coming.... Yet
     - I can respect that.
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 5
     Image: {fileID: 21300000, guid: 3169ab110b40d491ab89878b5680e071, type: 3}
     Name: 6
@@ -119,6 +129,8 @@ MonoBehaviour:
     - They told me to here is the best place i can live
     - I have too many enemies. Just give me home.
     - "Here, though\u2026 I can remain solid."
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 6
     Image: {fileID: 21300000, guid: 860a893819fff455b8314930ee235ff7, type: 3}
     Name: 7
@@ -137,6 +149,8 @@ MonoBehaviour:
     - "\"If I suddenly disappear, don\u2019t panic. It means I remembered I shouldn\u2019t
       exist.\u201D\""
     - "\"I don\u2019t bite, by the way. I subtract.\""
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 7
     Image: {fileID: 21300000, guid: 178262e63c69b4b6cb1cca580dfa6ea1, type: 3}
     Name: 8
@@ -154,6 +168,8 @@ MonoBehaviour:
     - '"So now you know me, [PlayerName]. I work with what endures. "'
     - Is Rhelia around? She is the only one I can tolerate.
     - "Choose my place carefully\u2026 or I may begin carving from the wrong material."
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 8
     Image: {fileID: 21300000, guid: 666996785eb184412be9e5fe3b68b91d, type: 3}
     Name: 9
@@ -170,6 +186,8 @@ MonoBehaviour:
     - '"So now you know me, [PlayerName]. I work with what endures. "'
     - Is Rhelia around? She is the only one I can tolerate.
     - "Choose my place carefully\u2026 or I may begin carving from the wrong material."
+    PlacedSuccess: rejected
+    NotPlaced: rejected
   - ID: 9
     Image: {fileID: 21300000, guid: 24cce00bb18824c6ca8788cd5120b976, type: 3}
     Name: 10
@@ -186,6 +204,8 @@ MonoBehaviour:
     - Hey [PlayerName]
     - where will you place a being who does not stand in one world at a time?
     - Manifesting ? [PlayerName]
+    PlacedSuccess: places
+    NotPlaced: bot placed
   - ID: 10
     Image: {fileID: 21300000, guid: 52111b03a66b4473c8474daf12fb6204, type: 3}
     Name: 11
@@ -203,6 +223,8 @@ MonoBehaviour:
     - '"where will you throw me? Choose well. Do not foget fire can serve, or fire
       can escape."'
     - I can survive there, but only for a short time.
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 11
     Image: {fileID: 21300000, guid: d2eccba71a519473cad1a4e72c56a11f, type: 3}
     Name: 12
@@ -221,6 +243,8 @@ MonoBehaviour:
     - "\"Most creatures fear bone and rot being close together\u2026 but we have
       known each other longer than these halls have had names.\""
     - '"Treat him well. He is one of the few things in existence I would not consume."'
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 12
     Image: {fileID: 21300000, guid: d44747cf0fd264d40bdc4649319a53da, type: 3}
     Name: 13
@@ -237,6 +261,8 @@ MonoBehaviour:
     - I hate Tenebris, Veles [PlayerName]
     - "But Hush\u2026 Hush is perfect."
     - You made a careful choice, [PlayerName]
+    PlacedSuccess: placed
+    NotPlaced: bot placed
   - ID: 13
     Image: {fileID: 21300000, guid: 2f1ebd342fc144e389da0f1225725d49, type: 3}
     Name: 14
@@ -253,6 +279,8 @@ MonoBehaviour:
     - Your prison smells of ash, rot, gold, and shadow.
     - "\"The gold hum shatters my focus. And Ashvault\u2026 that place is not for
       bone. It melts warriors into nothing.\""
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 14
     Image: {fileID: 21300000, guid: bb3d8839c26664b46bc4205e3b173f2d, type: 3}
     Name: 15
@@ -271,6 +299,8 @@ MonoBehaviour:
     - "\"this is your first trial. Can you place a living volcano\u2026 without letting
       it erupt?\""
     - "\"You avoided mistakes. For now\u2026 I stay contained.\""
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 15
     Image: {fileID: 21300000, guid: 82df36e645b2a42689ad1222df05387a, type: 3}
     Name: 16
@@ -288,6 +318,8 @@ MonoBehaviour:
     - Yes. Two perspectives. One frame.
     - You may address us as Veraxil
     - "\"This location\u2026 acceptable.\""
+    PlacedSuccess: 
+    NotPlaced: 
   - ID: 16
     Image: {fileID: 21300000, guid: 84794da16d83c42d0aba154733c939fe, type: 3}
     Name: 17
@@ -304,3 +336,20 @@ MonoBehaviour:
     - "I came here to kill Khor\u2019Vak"
     - Put me the place where he lives
     - "\"it isn\u2019t your prison. It\u2019s me deciding what song you deserve.\""
+    PlacedSuccess: 
+    NotPlaced: 
+  - ID: 17
+    Image: {fileID: 21300000, guid: 84794da16d83c42d0aba154733c939fe, type: 3}
+    Name: 19
+    Gender: 3
+    BestZone: 
+    AcceptableZones: 
+    ForbiddenZones: 
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue: []
+    PlacedSuccess: 
+    NotPlaced: 

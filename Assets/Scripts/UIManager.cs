@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -38,6 +39,14 @@ public class UIManager : MonoBehaviour
     [SerializeField] protected internal Button nextDayButton;
     [SerializeField] protected internal Button saveExitButton;
     
+    [Header("ListGiven Panel")]
+    [SerializeField] protected internal GameObject listGivenPanel;
+    [SerializeField] protected internal Text listGivenTitleText;
+    [SerializeField] protected internal Text listGivenDescriptionText;
+    [SerializeField] protected internal Text listGivenEntitiesText;
+    [SerializeField] protected internal Button listGivenAcceptButton;
+    [SerializeField] protected internal Button listGivenRejectButton;
+    
     [Header("Other")]
     [SerializeField] protected internal GameObject dungeonMapObject;
     [SerializeField] protected internal GameObject selectedMinimap;
@@ -50,6 +59,8 @@ public class UIManager : MonoBehaviour
     public event Action OnNextEntityClicked;
     public event Action OnNextDayClicked;
     public event Action OnSaveExitClicked;
+    public event Action OnListGivenAcceptClicked;
+    public event Action OnListGivenRejectClicked;
     #endregion
     
     #region Properties
@@ -124,6 +135,25 @@ public class UIManager : MonoBehaviour
         {
             saveExitButton.onClick.RemoveAllListeners();
             saveExitButton.onClick.AddListener(() => OnSaveExitClicked?.Invoke());
+        }
+        
+        // ListGiven Panel buttons
+        if (listGivenAcceptButton != null)
+        {
+            listGivenAcceptButton.onClick.RemoveAllListeners();
+            listGivenAcceptButton.onClick.AddListener(() => OnListGivenAcceptClicked?.Invoke());
+        }
+        
+        if (listGivenRejectButton != null)
+        {
+            listGivenRejectButton.onClick.RemoveAllListeners();
+            listGivenRejectButton.onClick.AddListener(() => OnListGivenRejectClicked?.Invoke());
+        }
+        
+        // ListGiven panel'i başlangıçta kapalı
+        if (listGivenPanel != null)
+        {
+            listGivenPanel.SetActive(false);
         }
     }
     
@@ -349,6 +379,57 @@ public class UIManager : MonoBehaviour
         if (chaosFillImage != null)
         {
             chaosFillImage.gameObject.SetActive(active);
+        }
+    }
+    
+    /// <summary>
+    /// ListGiven panel'ini göster
+    /// </summary>
+    public void ShowListGivenPanel(string title, string description, List<EntityName> entityList)
+    {
+        if (listGivenPanel == null)
+        {
+            Debug.LogWarning("⚠️ ListGiven Panel atanmamış!");
+            return;
+        }
+        
+        // Title
+        if (listGivenTitleText != null)
+        {
+            listGivenTitleText.text = title;
+        }
+        
+        // Description
+        if (listGivenDescriptionText != null)
+        {
+            listGivenDescriptionText.text = description;
+        }
+        
+        // Entity List
+        if (listGivenEntitiesText != null && entityList != null)
+        {
+            string entityListText = "Listedeki kişiler:\n";
+            for (int i = 0; i < entityList.Count; i++)
+            {
+                string entityName = entityList[i].ToString().Replace("_", "'");
+                entityListText += $"{i + 1}. {entityName}\n";
+            }
+            listGivenEntitiesText.text = entityListText;
+        }
+        
+        listGivenPanel.SetActive(true);
+        Debug.Log($"📋 ListGiven Panel açıldı: {title}");
+    }
+    
+    /// <summary>
+    /// ListGiven panel'ini gizle
+    /// </summary>
+    public void HideListGivenPanel()
+    {
+        if (listGivenPanel != null)
+        {
+            listGivenPanel.SetActive(false);
+            Debug.Log("📋 ListGiven Panel kapatıldı");
         }
     }
 }

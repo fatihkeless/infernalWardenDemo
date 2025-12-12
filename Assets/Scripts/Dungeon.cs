@@ -335,6 +335,9 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
         
         Debug.Log($"✅ Entity {GetEntityDisplayName(selectedEntity)} → {dungeonID} ({zoneType}) yerleştirildi!");
         
+        // Entity'yi geçici olarak sakla (null yapmadan önce)
+        EntityData placedEntity = selectedEntity;
+        
         // Entity'yi dungeon'a kaydet ve chaos değişimini uygula
         DungeonManager.Instance.RegisterEntityToDungeon(
             dungeonID, 
@@ -350,6 +353,9 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
         
         if (GameManager.Instance != null)
         {
+            // Entity dungeon'a yerleştirildi - ListGiven kontrolü için
+            GameManager.Instance.OnEntityAccepted(placedEntity);
+            
             // Bir sonraki entity'ye geç
             GameManager.Instance.OnEntityPlaced();
         }

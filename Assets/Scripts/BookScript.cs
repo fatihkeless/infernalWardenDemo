@@ -6,12 +6,7 @@ using UnityEngine.UI;
 public class BookScript : MonoBehaviour
 {
     [Header("Page GameObjects")]
-    [SerializeField] protected GameObject mainText;
-    [SerializeField] protected GameObject ashpitText;
-    [SerializeField] protected GameObject nushText;
-    [SerializeField] protected GameObject valesText;
-    [SerializeField] protected GameObject aurumText;
-    [SerializeField] protected GameObject tenebrisText;
+    [SerializeField] protected List<GameObject> staticPages = new List<GameObject>(); // Sabit sayfalar (mainText, ashpitText, vb.)
 
     [Header("Navigation Buttons")]
     [SerializeField] protected Button previousButton;
@@ -26,18 +21,52 @@ public class BookScript : MonoBehaviour
     protected List<GameObject> pageList = new List<GameObject>();
     protected int currentPageIndex = 0;
     protected bool isTransitioning = false;
+    
+    // Dinamik olarak eklenen sayfalar (ListGiven eventlerinden gelenler)
+    // Not: SerializeField sadece Inspector'da gösterir, runtime'da serialize edilmez
+    protected List<GameObject> dynamicPages = new List<GameObject>();
 
     void Awake()
     {
-        // Sayfaları listeye ekle (sıralama)
-        pageList.Add(mainText);
-        pageList.Add(ashpitText);
-        pageList.Add(nushText);
-        pageList.Add(valesText);
-        pageList.Add(aurumText);
-        pageList.Add(tenebrisText);
+        InitializePages();
+    }
+    
+    /// <summary>
+    /// Sayfaları başlat - sabit sayfaları ekle
+    /// </summary>
+    private void InitializePages()
+    {
+        // Önce pageList'i temizle
+        pageList.Clear();
+        
+        // Null olan dinamik sayfaları temizle
+        for (int i = dynamicPages.Count - 1; i >= 0; i--)
+        {
+            if (dynamicPages[i] == null)
+            {
+                dynamicPages.RemoveAt(i);
+            }
+        }
+        
+        // Sabit sayfaları listeye ekle (sıralama korunur)
+        foreach (GameObject page in staticPages)
+        {
+            if (page != null)
+            {
+                pageList.Add(page);
+            }
+        }
+        
+        // Mevcut dinamik sayfaları da listeye ekle (eğer varsa ve null değilse)
+        foreach (GameObject dynamicPage in dynamicPages)
+        {
+            if (dynamicPage != null && !pageList.Contains(dynamicPage))
+            {
+                pageList.Add(dynamicPage);
+            }
+        }
 
-        // Tüm sayfaları gizle
+        // Tüm sayfaları gizle ve hazırla
         foreach (GameObject page in pageList)
         {
             if (page != null)
@@ -47,6 +76,8 @@ public class BookScript : MonoBehaviour
                 page.SetActive(false);
             }
         }
+        
+        Debug.Log($"📖 BookScript başlatıldı. Sabit sayfa sayısı: {staticPages.Count}, Dinamik sayfa sayısı: {dynamicPages.Count}, Toplam: {pageList.Count}");
     }
 
     void Start()
@@ -68,6 +99,18 @@ public class BookScript : MonoBehaviour
         SetJumpButtonsTransparent();
 
         UpdateButtonStates();
+        
+        // Kaydedilmiş sayfaları kontrol et ve ekle
+        CheckAndAddSavedPages();
+    }
+    
+    /// <summary>
+    /// BookScript açıldığında (OnEnable) veya başladığında çağrılır
+    /// </summary>
+    void OnEnable()
+    {
+        // Kaydedilmiş sayfaları kontrol et ve ekle
+        CheckAndAddSavedPages();
     }
 
     void Update()
@@ -226,12 +269,28 @@ public class BookScript : MonoBehaviour
     }
 
     // Unity Inspector'dan butonlara atanacak fonksiyonlar
-    public void JumpToMain() => JumpToPage(mainText);
-    public void JumpToAshpit() => JumpToPage(ashpitText);
-    public void JumpToNush() => JumpToPage(nushText);
-    public void JumpToVales() => JumpToPage(valesText);
-    public void JumpToAurum() => JumpToPage(aurumText);
-    public void JumpToTenebris() => JumpToPage(tenebrisText);
+    // Not: Bu fonksiyonlar artık index bazlı çalışıyor
+    public void JumpToMain() => JumpToPageByIndex(0); // İlk sayfa
+    public void JumpToAshpit() => JumpToStaticPage(1); // İkinci sayfa (ashpitText yerine)
+    public void JumpToNush() => JumpToStaticPage(2); // Üçüncü sayfa
+    public void JumpToVales() => JumpToStaticPage(3); // Dördüncü sayfa
+    public void JumpToAurum() => JumpToStaticPage(4); // Beşinci sayfa
+    public void JumpToTenebris() => JumpToStaticPage(5); // Altıncı sayfa
+    
+    /// <summary>
+    /// Sabit sayfalara index ile atlama (güvenli)
+    /// </summary>
+    private void JumpToStaticPage(int staticPageIndex)
+    {
+        if (staticPageIndex >= 0 && staticPageIndex < staticPages.Count)
+        {
+            JumpToPage(staticPages[staticPageIndex]);
+        }
+        else
+        {
+            Debug.LogWarning($"⚠️ Geçersiz sabit sayfa indexi: {staticPageIndex}");
+        }
+    }
 
     // Belirli bir sayfaya atlama (GameObject referansı ile)
     public void JumpToPage(GameObject targetPage)
@@ -280,5 +339,263 @@ public class BookScript : MonoBehaviour
         }
 
         StartCoroutine(TransitionToPage(pageIndex));
+    }
+
+    /// <summary>
+    /// Dinamik olarak yeni bir sayfa ekle (ListGiven eventlerinden gelenler için)
+    /// Dinamik sayfalar her zaman en sona (en son index) eklenir
+    /// GameObject Instantiate edilerek spawn edilir
+    /// </summary>
+    public void AddDynamicPage(GameObject pagePrefab)
+    {
+        if (pagePrefab == null)
+        {
+            Debug.LogWarning("⚠️ Eklenmek istenen sayfa prefab'i null!");
+            return;
+        }
+
+        // Bu prefab'tan zaten bir sayfa spawn edilmiş mi kontrol et (isim bazlı)
+        string pageName = pagePrefab.name;
+        foreach (var existingPage in dynamicPages)
+        {
+            if (existingPage != null)
+            {
+                // Hem orijinal isim hem de (Clone) eklenmiş halini kontrol et
+                string existingName = existingPage.name;
+                if (existingName == pageName || existingName == pageName + "(Clone)" || existingName.Replace("(Clone)", "") == pageName)
+                {
+                    Debug.LogWarning($"⚠️ Bu sayfa zaten kitapta mevcut: {pageName} (Mevcut: {existingName})");
+                    return;
+                }
+            }
+        }
+
+        Debug.Log($"📖 Sayfa prefab spawn ediliyor: {pageName}");
+
+        // Prefab'tan yeni GameObject instantiate et (spawn)
+        GameObject newPage = Instantiate(pagePrefab);
+        
+        // Parent'ı ayarla (aynı parent'ta olsun, eğer varsa)
+        if (staticPages.Count > 0 && staticPages[0] != null)
+        {
+            Transform parentTransform = staticPages[0].transform.parent;
+            if (parentTransform != null)
+            {
+                newPage.transform.SetParent(parentTransform, false);
+                Debug.Log($"📖 Sayfa parent'a eklendi: {parentTransform.name}");
+            }
+        }
+        
+        // İsmi ayarla (Clone eklenmemesi için)
+        newPage.name = pageName;
+
+        // CanvasGroup ekle ve başlangıç durumunu ayarla
+        CanvasGroup cg = GetOrAddCanvasGroup(newPage);
+        cg.alpha = 0;
+        newPage.SetActive(false); // Başlangıçta gizli
+
+        // Dinamik sayfaları her zaman en sona ekle (en son index)
+        pageList.Add(newPage);
+        dynamicPages.Add(newPage);
+
+        int addedIndex = pageList.Count - 1;
+        Debug.Log($"✅ Yeni dinamik sayfa spawn edildi ve eklendi: {newPage.name} (Index: {addedIndex}). Toplam sayfa sayısı: {pageList.Count} (Sabit: {staticPages.Count}, Dinamik: {dynamicPages.Count})");
+        
+        // Debug: Sayfa listesini göster
+        Debug.Log($"📋 Sayfa listesi güncellendi. İlk sayfa: {(pageList.Count > 0 ? pageList[0].name : "Yok")}, Son sayfa: {(pageList.Count > 0 ? pageList[pageList.Count - 1].name : "Yok")}");
+        
+        // Sayfa başarıyla eklendiğini doğrula
+        if (!pageList.Contains(newPage))
+        {
+            Debug.LogError($"❌ HATA: Sayfa pageList'e eklenemedi! {newPage.name}");
+        }
+        if (!dynamicPages.Contains(newPage))
+        {
+            Debug.LogError($"❌ HATA: Sayfa dynamicPages'e eklenemedi! {newPage.name}");
+        }
+    }
+    
+    /// <summary>
+    /// PageList'i dinamik sayfalarla güncelle (oyun yüklendiğinde kullanılır)
+    /// </summary>
+    public void RefreshPageList()
+    {
+        // Static sayfaları koru, sadece dynamic sayfaları kontrol et
+        // Mevcut pageList'te olmayan dinamik sayfaları ekle
+        foreach (GameObject dynamicPage in dynamicPages)
+        {
+            if (dynamicPage != null && !pageList.Contains(dynamicPage))
+            {
+                pageList.Add(dynamicPage);
+                Debug.Log($"📖 Sayfa listesi yenilendi: {dynamicPage.name} eklendi");
+            }
+        }
+        
+        // Null olan sayfaları temizle
+        pageList.RemoveAll(page => page == null);
+        dynamicPages.RemoveAll(page => page == null);
+        
+        Debug.Log($"📖 PageList yenilendi. Toplam sayfa sayısı: {pageList.Count} (Sabit: {staticPages.Count}, Dinamik: {dynamicPages.Count})");
+    }
+    
+    /// <summary>
+    /// Kaydedilmiş ListGiven eventlerini kontrol et ve eksik sayfaları ekle
+    /// BookScript her açıldığında çağrılır
+    /// </summary>
+    private void CheckAndAddSavedPages()
+    {
+        // GameManager'ı bul
+        GameManager gameManager = GameManager.Instance;
+        if (gameManager == null)
+        {
+            Debug.LogWarning("⚠️ GameManager bulunamadı! Sayfa kontrolü atlandı.");
+            return;
+        }
+        
+        // DayManager'a erişim için GameManager üzerinden
+        DayManager dayManager = DayManager.Instance;
+        if (dayManager == null)
+        {
+            Debug.LogWarning("⚠️ DayManager bulunamadı! Sayfa kontrolü atlandı.");
+            return;
+        }
+        
+        var gameState = dayManager.GetGameState();
+        if (gameState == null || gameState.acceptedListEvents == null || gameState.acceptedListEvents.Count == 0)
+        {
+            Debug.Log("📖 Kabul edilmiş ListGiven event yok, sayfa kontrolü atlandı.");
+            return;
+        }
+        
+        Debug.Log($"📖 BookScript açıldı. {gameState.acceptedListEvents.Count} kabul edilmiş ListGiven event kontrol ediliyor...");
+        
+        // Güncel eventleri al
+        var currentEvents = dayManager.CurrentDailyEvents;
+        
+        int addedCount = 0;
+        
+        foreach (var acceptedEvent in gameState.acceptedListEvents)
+        {
+            if (string.IsNullOrEmpty(acceptedEvent.bookPageName))
+            {
+                continue;
+            }
+            
+            // Bu sayfa zaten eklenmiş mi kontrol et
+            bool alreadyAdded = false;
+            string targetPageName = acceptedEvent.bookPageName;
+            
+            foreach (var dynamicPage in dynamicPages)
+            {
+                if (dynamicPage != null)
+                {
+                    string pageName = dynamicPage.name;
+                    if (pageName == targetPageName || 
+                        pageName == targetPageName + "(Clone)" || 
+                        pageName.Replace("(Clone)", "") == targetPageName)
+                    {
+                        alreadyAdded = true;
+                        break;
+                    }
+                }
+            }
+            
+            if (alreadyAdded)
+            {
+                continue; // Zaten eklenmiş, atla
+            }
+            
+            // Matching event'i bul
+            DailyEvent matchingEvent = null;
+            
+            // Önce güncel eventlerde ara
+            if (currentEvents != null)
+            {
+                foreach (var dailyEvent in currentEvents)
+                {
+                    if (dailyEvent.eventResult == acceptedEvent.eventResult && dailyEvent.bookPage != null)
+                    {
+                        matchingEvent = dailyEvent;
+                        break;
+                    }
+                }
+            }
+            
+            // Bulunamadıysa tüm routine'lerde ara
+            if (matchingEvent == null)
+            {
+                for (int day = 1; day <= 10; day++)
+                {
+                    var routine = dayManager.GetRoutineForDay(day);
+                    if (routine != null && routine.Events != null)
+                    {
+                        foreach (var evt in routine.Events)
+                        {
+                            if (evt.eventResult == acceptedEvent.eventResult && evt.bookPage != null)
+                            {
+                                matchingEvent = evt;
+                                break;
+                            }
+                        }
+                    }
+                    if (matchingEvent != null) break;
+                }
+            }
+            
+            // Eşleşen event bulunduysa sayfayı ekle
+            if (matchingEvent != null && matchingEvent.bookPage != null)
+            {
+                Debug.Log($"📖 Kaydedilmiş sayfa bulundu ve ekleniyor: {matchingEvent.bookPage.name} (Event: {acceptedEvent.eventResult})");
+                AddDynamicPage(matchingEvent.bookPage);
+                addedCount++;
+            }
+            else
+            {
+                Debug.LogWarning($"⚠️ Matching event bulunamadı: {acceptedEvent.eventResult} (bookPageName: {acceptedEvent.bookPageName})");
+            }
+        }
+        
+        if (addedCount > 0)
+        {
+            RefreshPageList();
+            Debug.Log($"✅ BookScript açıldığında {addedCount} sayfa eklendi. Toplam dinamik sayfa: {dynamicPages.Count}");
+        }
+        else
+        {
+            Debug.Log("📖 Tüm kaydedilmiş sayfalar zaten mevcut.");
+        }
+    }
+
+    /// <summary>
+    /// Dinamik olarak eklenen tüm sayfaları al
+    /// </summary>
+    public List<GameObject> GetDynamicPages()
+    {
+        return new List<GameObject>(dynamicPages);
+    }
+
+    /// <summary>
+    /// Belirli bir dinamik sayfayı kaldır (opsiyonel - şimdilik kullanılmayacak)
+    /// </summary>
+    public bool RemoveDynamicPage(GameObject pageToRemove)
+    {
+        if (pageToRemove == null || !dynamicPages.Contains(pageToRemove))
+        {
+            return false;
+        }
+
+        // Eğer o anda bu sayfadaysak, önce başka bir sayfaya geç
+        int indexToRemove = pageList.IndexOf(pageToRemove);
+        if (indexToRemove == currentPageIndex && pageList.Count > 1)
+        {
+            int newIndex = indexToRemove > 0 ? indexToRemove - 1 : 0;
+            StartCoroutine(TransitionToPage(newIndex));
+        }
+
+        pageList.Remove(pageToRemove);
+        dynamicPages.Remove(pageToRemove);
+
+        Debug.Log($"🗑️ Sayfa kaldırıldı: {pageToRemove.name}");
+        return true;
     }
 }

@@ -15,7 +15,15 @@ MonoBehaviour:
   DailyRoutineDatas:
   - day: 1
     RoutineOrder: 090000000d000000000000000b000000
-    Events: []
+    Events:
+    - conditionType: 1
+      entityA: 13
+      entityB: -1
+      eventResult: Kalen List Given
+      specialList: 000000000b0000000a000000
+      listTargetEntity: daada
+      specialEndingVideo: dada
+      bookPage: {fileID: 8949158481562614402, guid: 4c4af22c759764fab9c97106457ab745, type: 3}
   - day: 2
     RoutineOrder: 0a000000070000000600000010000000
     Events: []
@@ -26,6 +34,10 @@ MonoBehaviour:
       entityA: 17
       entityB: 6
       eventResult: Khorvak Ending
+      specialList: 
+      listTargetEntity: 
+      specialEndingVideo: 
+      bookPage: {fileID: 0}
   - day: 4
     RoutineOrder: 0f0000000e0000000c00000001000000
     Events:
@@ -33,6 +45,10 @@ MonoBehaviour:
       entityA: 12
       entityB: 8
       eventResult: Rhelia Ending
+      specialList: 
+      listTargetEntity: 
+      specialEndingVideo: 
+      bookPage: {fileID: 0}
   - day: 5
     RoutineOrder: 02000000040000000500000013000000
     Events:
@@ -40,6 +56,10 @@ MonoBehaviour:
       entityA: 5
       entityB: -1
       eventResult: Kalen List Given
+      specialList: 100000000c00000011000000
+      listTargetEntity: 
+      specialEndingVideo: 
+      bookPage: {fileID: 0}
   - day: 6
     RoutineOrder: 
     Events:
@@ -47,3 +67,7 @@ MonoBehaviour:
       entityA: -1
       entityB: -1
       eventResult: Demo End
+      specialList: 
+      listTargetEntity: 
+      specialEndingVideo: 
+      bookPage: {fileID: 0}

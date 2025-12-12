@@ -179,6 +179,12 @@ public class GameManager : MonoBehaviour
         // Button event'lerini bağla
         SetupButtons();
         
+        // Kaydedilmiş sayfaları geri ekle (yeni oyun değilse)
+        if (!isNewGame)
+        {
+            RestoreBookPagesFromGameState();
+        }
+        
         Debug.Log("✅ GameManager başlatıldı");
     }
     
@@ -195,9 +201,14 @@ public class GameManager : MonoBehaviour
         uiManager.OnNextEntityClicked += OnNextEntityButtonClicked;
         uiManager.OnNextDayClicked += OnNextDayButtonClicked;
         uiManager.OnSaveExitClicked += OnSaveExitClicked;
+        uiManager.OnListGivenAcceptClicked += OnListGivenAcceptButtonClicked;
+        uiManager.OnListGivenRejectClicked += OnListGivenRejectButtonClicked;
         
         SetEntityVisibility(false);
     }
+    
+    // ListGiven için tutulacak mevcut event
+    private DailyEvent currentListGivenEvent;
     #endregion
     
     #region Button Event Handlers
@@ -233,6 +244,9 @@ public class GameManager : MonoBehaviour
         SetEntityVisibility(true);
         UpdateEntityUI(entityManager.CurrentEntity);
         
+        // Entity gösterildiğinde ListGiven kontrolü yap (3 saniye sonra)
+        StartCoroutine(CheckListGivenForCurrentEntity(3f));
+        
         Debug.Log($"👁️ Entity gösterildi: {entityManager.GetEntityDisplayName(entityManager.CurrentEntity)}");
     }
     
@@ -260,8 +274,13 @@ public class GameManager : MonoBehaviour
             return;
         }
         
-        Debug.Log($"❌ Entity reddedildi: {entityManager.GetEntityDisplayName(entityManager.CurrentEntity)}");
-        ShowFinalDialogueAndClear();
+        EntityData rejectedEntity = entityManager.CurrentEntity;
+        Debug.Log($"❌ Entity reddedildi: {entityManager.GetEntityDisplayName(rejectedEntity)}");
+        
+        // ListGiven eventlerini kontrol et - reddedilen entity listede mi?
+        CheckIfEntityIsInAcceptedList(rejectedEntity, false);
+        
+        ShowFinalDialogueAndClear(false);
     }
     
     private void OnWaitlistButtonClicked()
@@ -280,7 +299,7 @@ public class GameManager : MonoBehaviour
         }
         
         Debug.Log($"📋 Entity waitlist'e eklendi: {entityManager.GetEntityDisplayName(entityManager.CurrentEntity)}");
-        ShowFinalDialogueAndClear();
+        ShowFinalDialogueAndClear(false);
     }
     #endregion
     
@@ -329,13 +348,19 @@ public class GameManager : MonoBehaviour
     /// <summary>
     /// Son dialogue'u göster ve temizle
     /// </summary>
-    private void ShowFinalDialogueAndClear()
+    private void ShowFinalDialogueAndClear(bool isAccepted)
     {
         if (entityManager == null || entityManager.CurrentEntity == null) return;
         
+        // Entity görünürlüğünü koru - bekleme süresi sonuna kadar görünür kalmalı
+        if (!isEntityVisible)
+        {
+            SetEntityVisibility(true);
+        }
+        
         if (dialogueManager != null && uiManager != null && uiManager.DialogueText != null)
         {
-            string finalDialogue = dialogueManager.GetFinalDialogue(entityManager.CurrentEntity);
+            string finalDialogue = dialogueManager.GetFinalDialogue(entityManager.CurrentEntity, isAccepted);
             dialogueManager.ShowDialogue(uiManager.DialogueText, finalDialogue);
         }
         
@@ -395,7 +420,20 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void OnEntityPlaced()
     {
-        ShowFinalDialogueAndClear();
+        ShowFinalDialogueAndClear(true);
+    }
+    
+    /// <summary>
+    /// Entity kabul edildiğinde (dungeon'a yerleştirildiğinde)
+    /// </summary>
+    public void OnEntityAccepted(EntityData entity)
+    {
+        // Entity kabul edildi ama execute edilmedi - şimdilik sadece debug
+        Debug.Log($"✅ Entity kabul edildi (dungeon'a yerleştirildi): {entityManager?.GetEntityDisplayName(entity)}");
+        
+        // ListGiven kontrolü - entity listede varsa ve kabul edildiyse (execute edilmediyse)
+        // Şimdilik debug - daha sonra farklı bir mantık eklenebilir
+        CheckIfEntityIsInAcceptedList(entity, false); // false = execute edilmedi
     }
     #endregion
     
@@ -420,9 +458,39 @@ public class GameManager : MonoBehaviour
         
         gameState.waitlistIDs.Clear();
         dayManager.RefreshRoutineEventsForCurrentDay();
+        
+        // DemoEnd kontrolü (entity ile ilgisi yok, gün başında kontrol edilir)
+        CheckForDemoEndEvent();
+        
         SaveGameState();
         
         Debug.Log($"📋 Günlük entity kuyruğu hazırlandı. Toplam: {entityManager.RemainingEntityCount}");
+    }
+    
+    /// <summary>
+    /// DemoEnd eventini kontrol et
+    /// </summary>
+    private void CheckForDemoEndEvent()
+    {
+        if (dayManager == null) return;
+        
+        var currentEvents = dayManager.CurrentDailyEvents;
+        if (currentEvents == null) return;
+        
+        foreach (var dailyEvent in currentEvents)
+        {
+            if (dailyEvent.conditionType == EventConditionType.DemoEnd)
+            {
+                Debug.Log($"🎮 ========== DEMO END EVENT TETİKLENDİ ==========");
+                Debug.Log($"🎮 Event: {dailyEvent.eventResult}");
+                Debug.Log($"🎮 Gün: {dayManager.CurrentDay}");
+                Debug.Log($"🎮 Demo sonu geldi!");
+                Debug.Log($"🎮 ===============================================");
+                
+                TriggerGameOver();
+                return;
+            }
+        }
     }
     
     /// <summary>
@@ -430,6 +498,11 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void TriggerGameOver()
     {
+        Debug.Log($"🎮 ========== OYUN SONU TETİKLENDİ ==========");
+        Debug.Log($"🎮 Gün: {dayManager?.CurrentDay}");
+        Debug.Log($"🎮 Sebep: Entity hazırlanamadı veya oyun bitti");
+        Debug.Log($"🎮 ==========================================");
+        
         if (PauseManager.Instance != null)
         {
             PauseManager.Instance.ShowGameOver();
@@ -518,6 +591,9 @@ public class GameManager : MonoBehaviour
         
         var entityPool = saveLoadManager.LoadEntityPool();
         entityManager.SetEntityPool(entityPool);
+        
+        // Kaydedilmiş sayfaları geri ekle
+        RestoreBookPagesFromGameState();
         
         Debug.Log($"📂 Oyun durumu yüklendi. Gün: {dayManager.CurrentDay}");
     }
@@ -654,7 +730,189 @@ public class GameManager : MonoBehaviour
         PrepareDailyEntities();
         ShowNextEntity();
         
+        // Kaydedilmiş sayfaları geri ekle
+        RestoreBookPagesFromGameState();
+        
         Debug.Log($"📂 GameState yüklendi. Gün: {dayManager.CurrentDay}");
+    }
+    
+    /// <summary>
+    /// ListGiven eventi için BookScript'e sayfa ekle
+    /// </summary>
+    private void AddBookPageForListEvent(DailyEvent listEvent)
+    {
+        if (listEvent == null)
+        {
+            Debug.LogWarning("⚠️ ListEvent null!");
+            return;
+        }
+        
+        BookScript bookScript = FindObjectOfType<BookScript>();
+        if (bookScript == null)
+        {
+            Debug.LogWarning($"⚠️ BookScript bulunamadı! Sayfa eklenemedi: {listEvent.eventResult}");
+            return;
+        }
+        
+        if (listEvent.bookPage == null)
+        {
+            Debug.LogWarning($"⚠️ ListGiven event '{listEvent.eventResult}' için bookPage GameObject atanmamış!");
+            return;
+        }
+        
+        // Sayfayı ekle
+        bookScript.AddDynamicPage(listEvent.bookPage);
+        
+        Debug.Log($"📖 ========== KİTABA SAYFA EKLENDİ ==========");
+        Debug.Log($"📖 Event: {listEvent.eventResult}");
+        Debug.Log($"📖 Sayfa GameObject: {listEvent.bookPage.name}");
+        Debug.Log($"📖 Toplam dinamik sayfa sayısı: {bookScript.GetDynamicPages().Count}");
+        Debug.Log($"📖 ==========================================");
+    }
+    
+    /// <summary>
+    /// Oyun yüklendiğinde kaydedilmiş sayfaları geri ekle
+    /// </summary>
+    private void RestoreBookPagesFromGameState()
+    {
+        if (dayManager == null)
+        {
+            Debug.LogWarning("⚠️ DayManager bulunamadı! Sayfalar geri eklenemedi.");
+            return;
+        }
+        
+        var gameState = dayManager.GetGameState();
+        if (gameState == null || gameState.acceptedListEvents == null)
+        {
+            Debug.Log("📖 Kaydedilmiş ListGiven event yok, sayfa geri ekleme atlandı.");
+            return;
+        }
+        
+        if (gameState.acceptedListEvents.Count == 0)
+        {
+            Debug.Log("📖 Kabul edilmiş liste event'i yok, sayfa geri ekleme atlandı.");
+            return;
+        }
+        
+        BookScript bookScript = FindObjectOfType<BookScript>();
+        if (bookScript == null)
+        {
+            Debug.LogWarning("⚠️ BookScript bulunamadı! Kaydedilmiş sayfalar geri eklenemedi.");
+            return;
+        }
+        
+        Debug.Log($"📖 Kaydedilmiş sayfalar geri ekleniyor. Kabul edilmiş event sayısı: {gameState.acceptedListEvents.Count}");
+        
+        // Güncel eventleri al (boş olabilir, o yüzden tüm routine'lerde arayacağız)
+        var currentEvents = dayManager.CurrentDailyEvents;
+        
+        int restoredCount = 0;
+        
+        foreach (var acceptedEvent in gameState.acceptedListEvents)
+        {
+            if (string.IsNullOrEmpty(acceptedEvent.bookPageName))
+            {
+                continue;
+            }
+            
+            // EventResult'a göre güncel event'i bul
+            DailyEvent matchingEvent = null;
+            foreach (var dailyEvent in currentEvents)
+            {
+                if (dailyEvent.eventResult == acceptedEvent.eventResult && dailyEvent.bookPage != null)
+                {
+                    matchingEvent = dailyEvent;
+                    break;
+                }
+            }
+            
+            // Eğer güncel eventlerde bulunamazsa, tüm routine'lerde ara
+            if (matchingEvent == null)
+            {
+                // DayManager üzerinden routine source'a eriş
+                var routineForDay = dayManager.GetRoutineForDay(acceptedEvent.day);
+                if (routineForDay != null && routineForDay.Events != null)
+                {
+                    foreach (var evt in routineForDay.Events)
+                    {
+                        if (evt.eventResult == acceptedEvent.eventResult && evt.bookPage != null)
+                        {
+                            matchingEvent = evt;
+                            break;
+                        }
+                    }
+                }
+                
+                // Hala bulunamadıysa, tüm günlerde ara
+                if (matchingEvent == null)
+                {
+                    for (int day = 1; day <= 10; day++) // Maksimum 10 gün varsayımı
+                    {
+                        var routine = dayManager.GetRoutineForDay(day);
+                        if (routine != null && routine.Events != null)
+                        {
+                            foreach (var evt in routine.Events)
+                            {
+                                if (evt.eventResult == acceptedEvent.eventResult && evt.bookPage != null)
+                                {
+                                    matchingEvent = evt;
+                                    break;
+                                }
+                            }
+                        }
+                        if (matchingEvent != null) break;
+                    }
+                }
+            }
+            
+            if (matchingEvent != null && matchingEvent.bookPage != null)
+            {
+                // Sayfa zaten eklenmiş mi kontrol et (isim bazlı, Clone olabilir)
+                var existingPages = bookScript.GetDynamicPages();
+                bool alreadyAdded = false;
+                string targetPageName = matchingEvent.bookPage.name;
+                
+                foreach (var page in existingPages)
+                {
+                    if (page != null)
+                    {
+                        string pageName = page.name;
+                        // Hem orijinal isim hem de (Clone) eklenmiş halini kontrol et
+                        if (pageName == targetPageName || 
+                            pageName == targetPageName + "(Clone)" || 
+                            pageName.Replace("(Clone)", "") == targetPageName)
+                        {
+                            alreadyAdded = true;
+                            Debug.Log($"📖 Sayfa zaten mevcut: {pageName}");
+                            break;
+                        }
+                    }
+                }
+                
+                if (!alreadyAdded)
+                {
+                    Debug.Log($"📖 Kaydedilmiş sayfa geri ekleniyor: {targetPageName} (Event: {acceptedEvent.eventResult})");
+                    bookScript.AddDynamicPage(matchingEvent.bookPage);
+                    restoredCount++;
+                    Debug.Log($"✅ Kaydedilmiş sayfa geri eklendi: {targetPageName} (Event: {acceptedEvent.eventResult})");
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"⚠️ Matching event bulunamadı veya bookPage null: {acceptedEvent.eventResult}");
+            }
+        }
+        
+        if (restoredCount > 0)
+        {
+            Debug.Log($"📖 Toplam {restoredCount} kaydedilmiş sayfa geri eklendi.");
+            // PageList'i yenile
+            bookScript.RefreshPageList();
+        }
+        else
+        {
+            Debug.Log("📖 Geri eklenen sayfa yok (zaten mevcut veya matching event bulunamadı).");
+        }
     }
     
     /// <summary>
@@ -674,6 +932,314 @@ public class GameManager : MonoBehaviour
         {
             entityManager.SetEntityPool(newEntityPool);
         }
+    }
+    #endregion
+    
+    #region ListGiven Event Management
+    /// <summary>
+    /// Mevcut entity için ListGiven kontrolü yap (3 saniye gecikme ile)
+    /// </summary>
+    private IEnumerator CheckListGivenForCurrentEntity(float delaySeconds)
+    {
+        if (entityManager == null || entityManager.CurrentEntity == null)
+        {
+            yield break;
+        }
+        
+        EntityData currentEntity = entityManager.CurrentEntity;
+        yield return new WaitForSeconds(delaySeconds);
+        
+        // Entity hala aynı mı kontrol et
+        if (entityManager.CurrentEntity != currentEntity)
+        {
+            yield break;
+        }
+        
+        CheckForListGivenForEntity(currentEntity);
+    }
+    
+    /// <summary>
+    /// Belirli bir entity için ListGiven eventlerini kontrol et
+    /// </summary>
+    private void CheckForListGivenForEntity(EntityData entity)
+    {
+        if (dayManager == null || entity == null) return;
+        
+        var gameState = dayManager.GetGameState();
+        var currentEvents = dayManager.CurrentDailyEvents;
+        
+        if (currentEvents == null) return;
+        
+        // Entity'nin EntityName'ini al
+        EntityName entityName = entity.Name != EntityName.Null ? entity.Name : (EntityName)entity.ID;
+        
+        foreach (var dailyEvent in currentEvents)
+        {
+            // ListGiven kontrolü - entityA dolu ve entityB null olmalı
+            if (dailyEvent.conditionType == EventConditionType.ListGiven)
+            {
+                // entityA mevcut entity ile eşleşiyor mu ve entityB null mı?
+                if (dailyEvent.entityA == entityName && dailyEvent.entityB == EntityName.Null)
+                {
+                    // Bu event zaten kabul edilmiş mi kontrol et
+                    bool alreadyAccepted = false;
+                    foreach (var acceptedEvent in gameState.acceptedListEvents)
+                    {
+                        if (acceptedEvent.day == dayManager.CurrentDay && 
+                            acceptedEvent.eventResult == dailyEvent.eventResult)
+                        {
+                            alreadyAccepted = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!alreadyAccepted)
+                    {
+                        // 3 saniye sonra paneli aç
+                        Debug.Log($"📋 Entity {entityName} için ListGiven eventi bulundu! Panel açılacak...");
+                        ShowListGivenAcceptDialog(dailyEvent);
+                        return; // Tek seferde bir dialog göster
+                    }
+                }
+            }
+        }
+    }
+    
+    /// <summary>
+    /// ListGiven eventi için kabul dialogunu göster
+    /// </summary>
+    private void ShowListGivenAcceptDialog(DailyEvent listEvent)
+    {
+        if (listEvent == null || uiManager == null)
+        {
+            Debug.LogWarning("⚠️ ListGiven event veya UIManager null!");
+            return;
+        }
+        
+        currentListGivenEvent = listEvent;
+        
+        Debug.Log($"📋 ========== LIST GIVEN EVENT TETİKLENDİ ==========");
+        Debug.Log($"📋 Event: {listEvent.eventResult}");
+        Debug.Log($"📋 Gün: {dayManager?.CurrentDay}");
+        Debug.Log($"📋 Liste ({listEvent.specialList?.Count} kişi): {string.Join(", ", listEvent.specialList)}");
+        Debug.Log($"📋 Hedef Entity: {listEvent.listTargetEntity}");
+        Debug.Log($"📋 Özel Ending: {listEvent.specialEndingVideo}");
+        Debug.Log($"📋 =================================================");
+        
+        // Panel'i göster
+        string title = "Özel Görev";
+        string description = $"Size özel bir liste verildi. Bu listedeki kişileri takip etmeniz gerekiyor.\n\n" +
+                           $"Eğer listedeki 3. kişiyi iptal ederseniz, özel bir ending açılacak.\n\n" +
+                           $"Bu görevi kabul ediyor musunuz?";
+        
+        uiManager.ShowListGivenPanel(title, description, listEvent.specialList);
+    }
+    
+    /// <summary>
+    /// ListGiven panel'deki Kabul butonuna tıklandığında
+    /// </summary>
+    private void OnListGivenAcceptButtonClicked()
+    {
+        if (currentListGivenEvent == null)
+        {
+            Debug.LogWarning("⚠️ Kabul edilecek ListGiven event yok!");
+            return;
+        }
+        
+        Debug.Log($"✅ ========== LIST GIVEN EVENT KABUL EDİLDİ ==========");
+        Debug.Log($"✅ Event: {currentListGivenEvent.eventResult}");
+        Debug.Log($"✅ Liste kabul edildi ve kaydedildi!");
+        Debug.Log($"✅ ===================================================");
+        
+        AcceptListGivenEvent(currentListGivenEvent);
+        
+        if (uiManager != null)
+        {
+            uiManager.HideListGivenPanel();
+        }
+        
+        currentListGivenEvent = null;
+    }
+    
+    /// <summary>
+    /// ListGiven panel'deki Reddet butonuna tıklandığında
+    /// </summary>
+    private void OnListGivenRejectButtonClicked()
+    {
+        if (currentListGivenEvent == null)
+        {
+            Debug.LogWarning("⚠️ Reddedilecek ListGiven event yok!");
+            return;
+        }
+        
+        Debug.Log($"❌ ========== LIST GIVEN EVENT REDDEDİLDİ ==========");
+        Debug.Log($"❌ Event: {currentListGivenEvent.eventResult}");
+        Debug.Log($"❌ Liste reddedildi!");
+        Debug.Log($"❌ =================================================");
+        
+        RejectListGivenEvent(currentListGivenEvent);
+        
+        if (uiManager != null)
+        {
+            uiManager.HideListGivenPanel();
+        }
+        
+        currentListGivenEvent = null;
+    }
+    
+    /// <summary>
+    /// ListGiven eventini kabul et
+    /// </summary>
+    public void AcceptListGivenEvent(DailyEvent listEvent)
+    {
+        if (dayManager == null || listEvent == null) return;
+        
+        var gameState = dayManager.GetGameState();
+        
+        Debug.Log($"📋 ListGiven event kabul ediliyor...");
+        
+        // AcceptedListEvent oluştur
+        AcceptedListEvent acceptedEvent = new AcceptedListEvent
+        {
+            day = dayManager.CurrentDay,
+            eventResult = listEvent.eventResult,
+            listTargetEntity = listEvent.listTargetEntity,
+            specialEndingVideo = listEvent.specialEndingVideo,
+            bookPageName = listEvent.bookPage != null ? listEvent.bookPage.name : null
+        };
+        
+        // Listeyi kopyala
+        if (listEvent.specialList != null)
+        {
+            acceptedEvent.specialList = new System.Collections.Generic.List<EntityName>(listEvent.specialList);
+            // Her kişi için false ile başla (henüz iptal edilmedi)
+            for (int i = 0; i < listEvent.specialList.Count; i++)
+            {
+                acceptedEvent.listCompleted.Add(false);
+            }
+            
+            Debug.Log($"📋 Kabul edilen liste ({acceptedEvent.specialList.Count} kişi):");
+            for (int i = 0; i < acceptedEvent.specialList.Count; i++)
+            {
+                Debug.Log($"  {i + 1}. {acceptedEvent.specialList[i]} (Durum: Beklemede)");
+            }
+        }
+        
+        // GameState'e ekle
+        gameState.acceptedListEvents.Add(acceptedEvent);
+        
+        Debug.Log($"✅ AcceptedListEvent oluşturuldu ve GameState'e eklendi. Toplam kabul edilmiş liste sayısı: {gameState.acceptedListEvents.Count}");
+        
+        // BookScript'e sayfa ekle (eğer varsa)
+        AddBookPageForListEvent(listEvent);
+        
+        SaveGameState();
+        Debug.Log($"✅ ListGiven Event başarıyla kabul edildi ve kaydedildi: {listEvent.eventResult}");
+    }
+    
+    /// <summary>
+    /// ListGiven eventini reddet
+    /// </summary>
+    public void RejectListGivenEvent(DailyEvent listEvent)
+    {
+        Debug.Log($"❌ ListGiven Event Reddedildi: {listEvent.eventResult}");
+        Debug.Log($"❌ Bu liste kabul edilmediği için takip edilmeyecek.");
+        // Reddedildiğinde bir şey yapılması gerekiyorsa buraya eklenebilir
+    }
+    
+    /// <summary>
+    /// Entity'nin kabul edilmiş bir listede olup olmadığını kontrol et ve durumu güncelle
+    /// </summary>
+    private void CheckIfEntityIsInAcceptedList(EntityData entity, bool executed)
+    {
+        if (entity == null || dayManager == null) return;
+        
+        var gameState = dayManager.GetGameState();
+        
+        foreach (var acceptedEvent in gameState.acceptedListEvents)
+        {
+            if (acceptedEvent.isCompleted) continue; // Zaten tamamlanmış
+            
+            // Entity listede var mı kontrol et
+            for (int i = 0; i < acceptedEvent.specialList.Count; i++)
+            {
+                EntityName listEntity = acceptedEvent.specialList[i];
+                
+                // EntityName ile eşleşme kontrolü
+                if (entity.Name == listEntity || ((EntityName)entity.ID) == listEntity)
+                {
+                    if (i < acceptedEvent.listCompleted.Count)
+                    {
+                        if (executed)
+                        {
+                            // Entity execute edildi (reddedildi) - iptal edildi olarak işaretle
+                            acceptedEvent.listCompleted[i] = true; // true = iptal edildi/tamamlandı
+                            
+                            Debug.Log($"📋 Liste takibi: {listEntity} İPTAL EDİLDİ (execute). Sıra: {i + 1}/{acceptedEvent.specialList.Count}");
+                            
+                            // 3. kişi (index 2) iptal edildi mi kontrol et
+                            if (i == 2 && acceptedEvent.specialList.Count > 2)
+                            {
+                                Debug.Log($"🎬 ========== ÖZEL ENDİNG TETİKLENİYOR ==========");
+                                Debug.Log($"🎬 3. kişi iptal edildi: {listEntity}");
+                                Debug.Log($"🎬 Ending Video/Name: {acceptedEvent.specialEndingVideo}");
+                                Debug.Log($"🎬 Event: {acceptedEvent.eventResult}");
+                                Debug.Log($"🎬 =============================================");
+                                TriggerSpecialEnding(acceptedEvent);
+                                acceptedEvent.isCompleted = true;
+                                SaveGameState();
+                                return;
+                            }
+                        }
+                        else
+                        {
+                            // Entity kabul edildi ama execute edilmedi - listede yapılması gerekenler yapılmadı
+                            Debug.Log($"📋 Liste takibi: {listEntity} kabul edildi ama listedeki görev yapılmadı. Sıra: {i + 1}/{acceptedEvent.specialList.Count}");
+                            // Şimdilik debug - daha sonra farklı bir mantık eklenebilir
+                        }
+                        
+                        // Tüm liste tamamlandı mı kontrol et
+                        bool allCompleted = true;
+                        foreach (bool completed in acceptedEvent.listCompleted)
+                        {
+                            if (!completed)
+                            {
+                                allCompleted = false;
+                                break;
+                            }
+                        }
+                        
+                        if (allCompleted)
+                        {
+                            acceptedEvent.isCompleted = true;
+                            Debug.Log($"✅ Liste tamamlandı: {acceptedEvent.eventResult}");
+                        }
+                        
+                        SaveGameState();
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    
+    /// <summary>
+    /// Özel ending'i tetikle
+    /// </summary>
+    private void TriggerSpecialEnding(AcceptedListEvent acceptedEvent)
+    {
+        if (string.IsNullOrEmpty(acceptedEvent.specialEndingVideo))
+        {
+            Debug.LogWarning("⚠️ Special ending video ismi belirtilmemiş!");
+            return;
+        }
+        
+        Debug.Log($"🎬 Özel Ending Oynatılıyor: {acceptedEvent.specialEndingVideo}");
+        
+        // TODO: Video oynatma sistemi buraya eklenecek
+        // VideoManager.Instance?.PlayVideo(acceptedEvent.specialEndingVideo);
+        
+        // Şimdilik sadece debug
     }
     #endregion
 }
