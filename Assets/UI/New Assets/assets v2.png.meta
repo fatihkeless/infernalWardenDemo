@@ -228,7 +228,7 @@ TextureImporter:
         serializedVersion: 2
         x: 38
         y: 605
-        width: 335
+        width: 340
         height: 92
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -270,7 +270,7 @@ TextureImporter:
         serializedVersion: 2
         x: 69
         y: 480
-        width: 335
+        width: 340
         height: 92
       alignment: 0
       pivot: {x: 0.5, y: 0.5}

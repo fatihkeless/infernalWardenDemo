@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,9 +13,11 @@ public class DialogueManager : MonoBehaviour
     
     private const string PLAYER_NAME_PREF_KEY = "PLAYER_NAME";
     protected const float FINAL_DIALOGUE_DURATION = 5F;
+    private const float DIALOGUE_INTERVAL = 3f; // Her dialog arası 3 saniye bekleme
     
     protected string playerName;
     private int currentDialogueIndex = 0;
+    private Coroutine sequentialDialogueCoroutine;
     
     private void Awake()
     {
@@ -33,6 +36,7 @@ public class DialogueManager : MonoBehaviour
     #region Dialogue Display
     /// <summary>
     /// Entity'nin dialogue'larını birleştirip göster (son dialogue hariç)
+    /// Geriye dönük uyumluluk için korunuyor, yeni kod ShowDialoguesSequentially kullanmalı
     /// </summary>
     public string GetCombinedDialogues(EntityData entity)
     {
@@ -55,6 +59,81 @@ public class DialogueManager : MonoBehaviour
         }
         
         return ReplacePlayerNameTokens(allDialogues);
+    }
+    
+    /// <summary>
+    /// Entity'nin dialogue'larını 3 saniye aralıklarla sırayla göster (son dialogue hariç)
+    /// </summary>
+    public void ShowDialoguesSequentially(Text dialogueText, EntityData entity)
+    {
+        if (dialogueText == null || entity == null || AnimationManager.Instance == null) return;
+        
+        // Önceki sequential dialogue coroutine'ini durdur
+        if (sequentialDialogueCoroutine != null)
+        {
+            StopCoroutine(sequentialDialogueCoroutine);
+        }
+        
+        // Yeni sequential dialogue coroutine'ini başlat
+        sequentialDialogueCoroutine = StartCoroutine(ShowDialoguesSequentiallyCoroutine(dialogueText, entity));
+    }
+    
+    /// <summary>
+    /// Dialogue'ları sırayla gösteren coroutine
+    /// </summary>
+    private IEnumerator ShowDialoguesSequentiallyCoroutine(Text dialogueText, EntityData entity)
+    {
+        if (entity == null || entity.Dialogue == null || entity.Dialogue.Count == 0)
+        {
+            string defaultMessage = ReplacePlayerNameTokens($"{GetEntityDisplayName(entity)} stands silently, waiting...");
+            ShowDialogue(dialogueText, defaultMessage);
+            yield break;
+        }
+        
+        int dialogueCount = entity.Dialogue.Count; // Son dialogue hariç
+        
+        for (int i = 0; i < dialogueCount; i++)
+        {
+            string dialogue = ReplacePlayerNameTokens(entity.Dialogue[i]);
+            
+            // Dialogue'u typewriter efekti ile göster
+            ShowDialogue(dialogueText, dialogue);
+            
+            // Typewriter efektinin bitmesini bekle
+            yield return StartCoroutine(WaitForTypewriterToComplete(dialogueText));
+            
+            // 3 saniye bekle (son dialog değilse)
+            if (i < dialogueCount - 1)
+            {
+                yield return new WaitForSeconds(DIALOGUE_INTERVAL);
+            }
+        }
+        
+        sequentialDialogueCoroutine = null;
+    }
+    
+    /// <summary>
+    /// Typewriter efektinin bitmesini bekleyen coroutine
+    /// </summary>
+    private IEnumerator WaitForTypewriterToComplete(Text dialogueText)
+    {
+        if (AnimationManager.Instance == null || dialogueText == null)
+        {
+            yield break;
+        }
+        
+        // Typewriter efekti kapalıysa, sadece kısa bir bekleme yap
+        if (!AnimationManager.Instance.useTypewriterEffect)
+        {
+            yield return new WaitForSeconds(0.1f);
+            yield break;
+        }
+        
+        // Typewriter coroutine'inin bitmesini bekle
+        while (AnimationManager.Instance.IsTypewriterActive(dialogueText))
+        {
+            yield return null;
+        }
     }
     
     /// <summary>
@@ -104,6 +183,18 @@ public class DialogueManager : MonoBehaviour
     public void ResetDialogueIndex()
     {
         currentDialogueIndex = 0;
+    }
+    
+    /// <summary>
+    /// Aktif sequential dialogue coroutine'ini durdur
+    /// </summary>
+    public void StopSequentialDialogues()
+    {
+        if (sequentialDialogueCoroutine != null)
+        {
+            StopCoroutine(sequentialDialogueCoroutine);
+            sequentialDialogueCoroutine = null;
+        }
     }
     #endregion
     

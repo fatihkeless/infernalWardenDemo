@@ -198,7 +198,7 @@ public class DungeonManager : MonoBehaviour
             }
             
             string dungeonID = dungeonObj.name;
-            string dungeonName = dungeon.DungeonName != null ? dungeon.DungeonName.text : dungeonID;
+            string dungeonName = dungeon.DungeonName != null ? dungeon.DungeonName : dungeonID;
             int dungeonSlot = dungeon.dungeonSlot;
             
             // Eğer bu dungeon veritabanında yoksa, yeni oluştur
@@ -269,7 +269,7 @@ public class DungeonManager : MonoBehaviour
     /// <summary>
     /// selectedEntity ile dungeon'a entity kaydet
     /// </summary>
-    public void RegisterEntityToDungeon(string dungeonID, EntityData entityData, DungeonLocation targetDungeonLocation)
+    public void RegisterEntityToDungeon(string dungeonID, EntityData entityData, DungeonLocation targetDungeonLocation, int durationDays = 1, int selectedDurationDays = 1)
     {
         if (entityData == null)
         {
@@ -292,6 +292,42 @@ public class DungeonManager : MonoBehaviour
         }
         
         dungeonData.registeredEntityIDs.Add(entityData.ID);
+        
+        // Entity süresini kaydet
+        if (dungeonData.entityDurations == null)
+        {
+            dungeonData.entityDurations = new List<EntityDuration>();
+        }
+        
+        EntityDuration existingDuration = dungeonData.entityDurations.Find(d => d.entityID == entityData.ID);
+        if (existingDuration != null)
+        {
+            existingDuration.remainingDays = durationDays;
+        }
+        else
+        {
+            dungeonData.entityDurations.Add(new EntityDuration(entityData.ID, durationDays));
+        }
+        
+        Debug.Log($"📅 Entity {entityData.ID} için {durationDays} gün süre kaydedildi.");
+        
+        // Doğru/yanlış gün kontrolü ve temperature güncelleme
+        int correctDuration = entityData.dungeonDurationDays;
+        bool isCorrectDuration = (selectedDurationDays == correctDuration);
+        
+        float temperatureChange = 0f;
+        if (isCorrectDuration)
+        {
+            temperatureChange = -2f; // Doğru gün seçildiyse -2
+            Debug.Log($"✅ Doğru süre seçildi! Temperature: -2");
+        }
+        else
+        {
+            temperatureChange = 7f; // Yanlış gün seçildiyse +7
+            Debug.Log($"❌ Yanlış süre seçildi! Doğru süre: {correctDuration}, Seçilen: {selectedDurationDays}. Temperature: +7");
+        }
+        
+        dungeonDatabase.temperature += temperatureChange;
         
         string chaosReason;
         List<string> chaosDetailEvents;
@@ -806,7 +842,21 @@ public class DungeonManager : MonoBehaviour
             Debug.Log("📝 DungeonDatabase oluşturuldu (yeni oyun)");
         }
         
-        dungeonDatabase.globalChaos = 0f;
+        // DailyRout'tan başlangıç değerlerini al
+        DailyRout dailyRout = GetDailyRout();
+        if (dailyRout != null)
+        {
+            dungeonDatabase.globalChaos = dailyRout.chaosStarter;
+            dungeonDatabase.temperature = dailyRout.temperatureStarter;
+            Debug.Log($"📊 Başlangıç değerleri yüklendi: Chaos={dailyRout.chaosStarter}, Temperature={dailyRout.temperatureStarter}");
+        }
+        else
+        {
+            dungeonDatabase.globalChaos = 0f;
+            dungeonDatabase.temperature = 0f;
+            Debug.LogWarning("⚠️ DailyRout bulunamadı! Varsayılan değerler kullanılıyor.");
+        }
+        
         dungeonDatabase.chaosHistory.Clear();
         dailyChaosEvents.Clear();
         latestChaosReport = null;
@@ -826,6 +876,10 @@ public class DungeonManager : MonoBehaviour
                 if (dungeon != null)
                 {
                     dungeon.registeredEntityIDs.Clear();
+                    if (dungeon.entityDurations != null)
+                    {
+                        dungeon.entityDurations.Clear();
+                    }
                 }
             }
         }
@@ -885,6 +939,156 @@ public class DungeonManager : MonoBehaviour
         Debug.Log($"📂 DungeonDatabase yüklendi: {dungeonDatabase.dungeons.Count} dungeon bulundu");
     }
     
+    /// <summary>
+    /// DailyRout ScriptableObject'ini al
+    /// </summary>
+    private DailyRout GetDailyRout()
+    {
+        if (DayManager.Instance != null)
+        {
+            // DayManager'dan dailyRoutineSource'u al (reflection kullanarak)
+            var dayManagerType = typeof(DayManager);
+            var field = dayManagerType.GetField("dailyRoutineSource", 
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (field != null)
+            {
+                DailyRout routine = field.GetValue(DayManager.Instance) as DailyRout;
+                if (routine != null)
+                {
+                    return routine;
+                }
+            }
+        }
+        
+        // Fallback: Resources klasöründen yükle
+        DailyRout[] routines = Resources.FindObjectsOfTypeAll<DailyRout>();
+        if (routines != null && routines.Length > 0)
+        {
+            return routines[0];
+        }
+        
+        return null;
+    }
+    
+    /// <summary>
+    /// Entity çıkışı için DailyEvent oluştur
+    /// </summary>
+    private void CreateEntityReleasedEvent(int entityID, string dungeonName)
+    {
+        if (DayManager.Instance == null || GameManager.Instance == null)
+        {
+            return;
+        }
+        
+        EntityData entity = GameManager.Instance.GetEntityByID(entityID);
+        if (entity == null)
+        {
+            return;
+        }
+        
+        // O günün routine'ini al
+        DailyRoutineData routine = DayManager.Instance.GetRoutineForDay(DayManager.Instance.CurrentDay);
+        if (routine == null)
+        {
+            // Eğer o gün için routine yoksa, yeni bir tane oluştur
+            routine = new DailyRoutineData();
+            routine.day = DayManager.Instance.CurrentDay;
+            routine.Events = new List<DailyEvent>();
+            
+            // DailyRout'a ekle (runtime'da değiştirilebilir)
+            DailyRout dailyRout = GetDailyRout();
+            if (dailyRout != null)
+            {
+                dailyRout.DailyRoutineDatas.Add(routine);
+            }
+        }
+        
+        if (routine.Events == null)
+        {
+            routine.Events = new List<DailyEvent>();
+        }
+        
+        // Entity çıkış eventi oluştur
+        DailyEvent releaseEvent = new DailyEvent();
+        releaseEvent.conditionType = EventConditionType.EntityReleased;
+        releaseEvent.entityA = entity.Name;
+        releaseEvent.eventResult = $"{GetEntityDisplayName(entityID)} {dungeonName} zindanından çıktı";
+        
+        routine.Events.Add(releaseEvent);
+        
+        // DayManager'ın currentDailyEvents listesine de ekle
+        DayManager.Instance.currentDailyEvents.Add(releaseEvent);
+        
+        Debug.Log($"📅 Entity çıkış eventi oluşturuldu: {releaseEvent.eventResult}");
+    }
+    
+    /// <summary>
+    /// Gün geçişinde entity sürelerini azalt ve bitenleri tahliye et
+    /// </summary>
+    public void ProcessEntityDurations()
+    {
+        if (dungeonDatabase == null || dungeonDatabase.dungeons == null)
+        {
+            return;
+        }
+        
+        List<int> entitiesToRemove = new List<int>();
+        List<string> removalLogs = new List<string>();
+        
+        foreach (var dungeon in dungeonDatabase.dungeons)
+        {
+            if (dungeon == null)
+            {
+                continue;
+            }
+            
+            // entityDurations null ise initialize et
+            if (dungeon.entityDurations == null)
+            {
+                dungeon.entityDurations = new List<EntityDuration>();
+            }
+            
+            // Süreleri azalt ve bitenleri işaretle
+            for (int i = dungeon.entityDurations.Count - 1; i >= 0; i--)
+            {
+                EntityDuration duration = dungeon.entityDurations[i];
+                duration.remainingDays--;
+                
+                if (duration.remainingDays <= 0)
+                {
+                    // Süresi biten entity'yi işaretle
+                    if (dungeon.registeredEntityIDs.Contains(duration.entityID))
+                    {
+                        entitiesToRemove.Add(duration.entityID);
+                        dungeon.registeredEntityIDs.Remove(duration.entityID);
+                        
+                        string entityName = GetEntityDisplayName(duration.entityID);
+                        removalLogs.Add($"{entityName} (ID: {duration.entityID}) → {dungeon.dungeonName}");
+                        
+                        Debug.Log($"🚪 Entity tahliye edildi: {entityName} (ID: {duration.entityID}) → {dungeon.dungeonName} (Süre bitti)");
+                        
+                        // Entity çıkışı için DailyEvent oluştur
+                        CreateEntityReleasedEvent(duration.entityID, dungeon.dungeonName);
+                    }
+                    
+                    // Süre kaydını sil
+                    dungeon.entityDurations.RemoveAt(i);
+                }
+            }
+        }
+        
+        if (removalLogs.Count > 0)
+        {
+            Debug.Log($"📅 Gün geçişi: {removalLogs.Count} entity tahliye edildi:");
+            foreach (string log in removalLogs)
+            {
+                Debug.Log($"   • {log}");
+            }
+            
+            SaveDungeonDatabase();
+        }
+    }
+    
     public LastPlacementRecord GetLastPlacementRecord()
     {
         return dungeonDatabase != null ? dungeonDatabase.lastPlacement : null;
@@ -940,5 +1144,3 @@ public class DungeonManager : MonoBehaviour
         return rawName.Replace("_", "'");
     }
 }
-
-

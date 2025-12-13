@@ -37,7 +37,7 @@ public class EntityData
 
     [SerializeField] internal EntityName Name;
 
-
+    [SerializeField] internal int dungeonDurationDays = 1;
 
     [SerializeField] internal Gender Gender;
 

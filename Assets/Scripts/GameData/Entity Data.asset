@@ -16,6 +16,7 @@ MonoBehaviour:
   - ID: 0
     Image: {fileID: 21300000, guid: 92f0f885c65e74c579363af1d2e43087, type: 3}
     Name: 0
+    dungeonDurationDays: 1
     Gender: 1
     BestZone: 05000000
     AcceptableZones: 0400000003000000
@@ -39,6 +40,7 @@ MonoBehaviour:
   - ID: 1
     Image: {fileID: 21300000, guid: de8030bae6ec24bd5a54ee84b276841d, type: 3}
     Name: 1
+    dungeonDurationDays: 1
     Gender: 0
     BestZone: 
     AcceptableZones: 
@@ -57,6 +59,7 @@ MonoBehaviour:
   - ID: 2
     Image: {fileID: 21300000, guid: c5561f6a962ee42118c908a0d38984a8, type: 3}
     Name: 2
+    dungeonDurationDays: 1
     Gender: 3
     BestZone: 
     AcceptableZones: 
@@ -73,6 +76,7 @@ MonoBehaviour:
   - ID: 3
     Image: {fileID: 21300000, guid: 8fb957d19eefd4cad8c6de22d1013be0, type: 3}
     Name: 3
+    dungeonDurationDays: 1
     Gender: 1
     BestZone: 05000000
     AcceptableZones: 040000000300000002000000
@@ -94,6 +98,7 @@ MonoBehaviour:
   - ID: 4
     Image: {fileID: 21300000, guid: ec46cf352580b405ea73d1861649e44b, type: 3}
     Name: 5
+    dungeonDurationDays: 1
     Gender: 3
     BestZone: 
     AcceptableZones: 
@@ -116,6 +121,7 @@ MonoBehaviour:
   - ID: 5
     Image: {fileID: 21300000, guid: 3169ab110b40d491ab89878b5680e071, type: 3}
     Name: 6
+    dungeonDurationDays: 1
     Gender: 1
     BestZone: 
     AcceptableZones: 
@@ -134,6 +140,7 @@ MonoBehaviour:
   - ID: 6
     Image: {fileID: 21300000, guid: 860a893819fff455b8314930ee235ff7, type: 3}
     Name: 7
+    dungeonDurationDays: 1
     Gender: 2
     BestZone: 05000000
     AcceptableZones: 
@@ -154,6 +161,7 @@ MonoBehaviour:
   - ID: 7
     Image: {fileID: 21300000, guid: 178262e63c69b4b6cb1cca580dfa6ea1, type: 3}
     Name: 8
+    dungeonDurationDays: 1
     Gender: 1
     BestZone: 0300000000000000
     AcceptableZones: 04000000
@@ -173,6 +181,7 @@ MonoBehaviour:
   - ID: 8
     Image: {fileID: 21300000, guid: 666996785eb184412be9e5fe3b68b91d, type: 3}
     Name: 9
+    dungeonDurationDays: 1
     Gender: 1
     BestZone: 01000000
     AcceptableZones: 04000000
@@ -191,6 +200,7 @@ MonoBehaviour:
   - ID: 9
     Image: {fileID: 21300000, guid: 24cce00bb18824c6ca8788cd5120b976, type: 3}
     Name: 10
+    dungeonDurationDays: 1
     Gender: 2
     BestZone: 0100000005000000
     AcceptableZones: 04000000
@@ -209,6 +219,7 @@ MonoBehaviour:
   - ID: 10
     Image: {fileID: 21300000, guid: 52111b03a66b4473c8474daf12fb6204, type: 3}
     Name: 11
+    dungeonDurationDays: 1
     Gender: 2
     BestZone: 0000000002000000
     AcceptableZones: 0500000003000000
@@ -228,6 +239,7 @@ MonoBehaviour:
   - ID: 11
     Image: {fileID: 21300000, guid: d2eccba71a519473cad1a4e72c56a11f, type: 3}
     Name: 12
+    dungeonDurationDays: 1
     Gender: 0
     BestZone: 03000000
     AcceptableZones: 04000000
@@ -248,6 +260,7 @@ MonoBehaviour:
   - ID: 12
     Image: {fileID: 21300000, guid: d44747cf0fd264d40bdc4649319a53da, type: 3}
     Name: 13
+    dungeonDurationDays: 1
     Gender: 2
     BestZone: 01000000
     AcceptableZones: 050000000400000003000000
@@ -261,11 +274,12 @@ MonoBehaviour:
     - I hate Tenebris, Veles [PlayerName]
     - "But Hush\u2026 Hush is perfect."
     - You made a careful choice, [PlayerName]
-    PlacedSuccess: placed
-    NotPlaced: bot placed
+    PlacedSuccess: You made a careful choice, [PlayerName]
+    NotPlaced: You made a careful choice, [PlayerName]
   - ID: 13
     Image: {fileID: 21300000, guid: 2f1ebd342fc144e389da0f1225725d49, type: 3}
     Name: 14
+    dungeonDurationDays: 1
     Gender: 1
     BestZone: 00000000
     AcceptableZones: 040000000300000002000000
@@ -284,6 +298,7 @@ MonoBehaviour:
   - ID: 14
     Image: {fileID: 21300000, guid: bb3d8839c26664b46bc4205e3b173f2d, type: 3}
     Name: 15
+    dungeonDurationDays: 1
     Gender: 1
     BestZone: 02000000
     AcceptableZones: 000000000400000003000000
@@ -304,6 +319,7 @@ MonoBehaviour:
   - ID: 15
     Image: {fileID: 21300000, guid: 82df36e645b2a42689ad1222df05387a, type: 3}
     Name: 16
+    dungeonDurationDays: 1
     Gender: 2
     BestZone: 
     AcceptableZones: 
@@ -323,6 +339,7 @@ MonoBehaviour:
   - ID: 16
     Image: {fileID: 21300000, guid: 84794da16d83c42d0aba154733c939fe, type: 3}
     Name: 17
+    dungeonDurationDays: 1
     Gender: 0
     BestZone: 01000000
     AcceptableZones: 04000000
@@ -341,6 +358,7 @@ MonoBehaviour:
   - ID: 17
     Image: {fileID: 21300000, guid: 84794da16d83c42d0aba154733c939fe, type: 3}
     Name: 19
+    dungeonDurationDays: 1
     Gender: 3
     BestZone: 
     AcceptableZones: 

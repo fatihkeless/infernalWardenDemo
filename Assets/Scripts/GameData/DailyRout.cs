@@ -4,7 +4,8 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "Daily routine", menuName = "ScriptableObjects/Create Daily routine", order = 2)]
 public class DailyRout : ScriptableObject
 {
-   
+   public int chaosStarter = 10;
+   public int temperatureStarter = 10;
  public List<DailyRoutineData> DailyRoutineDatas = new List<DailyRoutineData>();
 
 
@@ -35,8 +36,9 @@ public class DailyEvent
 
 public enum EventConditionType
 {
-    SameDungeon,    // aynı dungeon’a konursa
+    SameDungeon,    // aynı dungeon'a konursa
     ListGiven,      // oyuncuya özel 3 kişilik liste verilecek - bu 3 kişi gelene kadar devam eder
                     // eğer 3. kişi execute edilirse özel ending tetiklenir
     DemoEnd,
+    EntityReleased, // Entity zindandan çıktığında
 }

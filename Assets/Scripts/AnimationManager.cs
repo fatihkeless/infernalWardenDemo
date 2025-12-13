@@ -153,6 +153,15 @@ public class AnimationManager : MonoBehaviour
         }
         activeTypewriterCoroutines.Clear();
     }
+    
+    /// <summary>
+    /// Belirli bir Text için typewriter efektinin devam edip etmediğini kontrol et
+    /// </summary>
+    public bool IsTypewriterActive(Text targetText)
+    {
+        if (targetText == null) return false;
+        return activeTypewriterCoroutines.ContainsKey(targetText);
+    }
     #endregion
     
     #region Button Fade Animation

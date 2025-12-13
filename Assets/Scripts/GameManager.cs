@@ -131,63 +131,82 @@ public class GameManager : MonoBehaviour
     /// Başlatma işlemlerini sırayla yap
     /// </summary>
     private IEnumerator InitializeWithDelay()
+{
+    // DungeonManager'ın hazır olmasını bekle
+    while (DungeonManager.Instance == null)
     {
-        // DungeonManager'ın hazır olmasını bekle
-        while (DungeonManager.Instance == null)
-        {
-            yield return null;
-        }
-        
-        bool isNewGame = false;
-        
-        // Bekleyen kayıt verisi varsa yükle
-        if (PendingSaveData.pendingSaveData != null)
-        {
-            PauseManager.LoadPendingSaveData();
-        }
-        else if (PendingSaveData.shouldStartNewGame)
-        {
-            StartNewGame();
-            PendingSaveData.shouldStartNewGame = false;
-            isNewGame = true;
-        }
-        else
-        {
-            LoadGameState();
-        }
-        
-        // Yeni oyun değilse ve entity kuyruğu boşsa, hazırla
-        if (!isNewGame)
-        {
-            if (entityManager != null && entityManager.RemainingEntityCount == 0)
-            {
-                PrepareDailyEntities();
-            }
-            
-            ShowNextEntity();
-        }
-        
-        // UI güncellemeleri
-        if (dayManager != null && uiManager != null)
-        {
-            uiManager.UpdateDayUI(dayManager.CurrentDay);
-        }
-        
-        // Chaos UI'yi güncelle
-        UpdateChaosUIFromReport();
-        
-        // Button event'lerini bağla
-        SetupButtons();
-        
-        // Kaydedilmiş sayfaları geri ekle (yeni oyun değilse)
-        if (!isNewGame)
-        {
-            RestoreBookPagesFromGameState();
-        }
-        
-        Debug.Log("✅ GameManager başlatıldı");
+        yield return null;
     }
     
+    bool isNewGame = false;
+    
+    // Bekleyen kayıt verisi varsa yükle
+    if (PendingSaveData.pendingSaveData != null)
+    {
+        PauseManager.LoadPendingSaveData();
+    }
+    else if (PendingSaveData.shouldStartNewGame)
+    {
+        StartNewGame();
+        PendingSaveData.shouldStartNewGame = false;
+        isNewGame = true;
+    }
+    else
+    {
+        LoadGameState();
+    }
+    
+    // ✨ YENİ: Yeni oyun başladıysa intro video'yu oynat
+    if (isNewGame)
+    {
+        yield return StartCoroutine(PlayIntroVideoAndWait());
+    }
+    
+    // Yeni oyun değilse ve entity kuyruğu boşsa, hazırla
+    if (!isNewGame)
+    {
+        if (entityManager != null && entityManager.RemainingEntityCount == 0)
+        {
+            PrepareDailyEntities();
+        }
+        ShowNextEntity();
+    }
+    
+    // UI güncellemeleri
+    if (dayManager != null && uiManager != null)
+    {
+        uiManager.UpdateDayUI(dayManager.CurrentDay);
+    }
+    
+    // Chaos UI'yi güncelle
+    UpdateChaosUIFromReport();
+    
+    // Button event'lerini bağla
+    SetupButtons();
+    
+    // Kaydedilmiş sayfaları geri ekle (yeni oyun değilse)
+    if (!isNewGame)
+    {
+        RestoreBookPagesFromGameState();
+    }
+    
+    Debug.Log("✅ GameManager başlatıldı");
+}
+private IEnumerator PlayIntroVideoAndWait()
+{
+        if (VideoManager.Instance == null || 
+        VideoManager.Instance.introVideo == null)
+        yield break;
+
+    VideoManager.Instance.PlayVideo(
+        VideoManager.Instance.introVideo
+    );
+
+while (VideoManager.Instance.IsPlaying())
+        yield return null;
+
+}
+
     /// <summary>
     /// Button event'lerini bağla
     /// </summary>
@@ -334,8 +353,8 @@ public class GameManager : MonoBehaviour
     {
         if (entity == null || dialogueManager == null || uiManager == null) return;
         
-        string dialogueText = dialogueManager.GetCombinedDialogues(entity);
-        dialogueManager.ShowDialogue(uiManager.DialogueText, dialogueText);
+        // Dialogue'ları 3 saniye aralıklarla sırayla göster
+        dialogueManager.ShowDialoguesSequentially(uiManager.DialogueText, entity);
         
         if (animationManager != null && uiManager.EntityNameText != null)
         {
@@ -555,6 +574,12 @@ public class GameManager : MonoBehaviour
         {
             uiManager.SetEndOfDayPanelActive(false);
             uiManager.UpdateDayUI(dayManager.CurrentDay);
+        }
+        
+        // Entity sürelerini azalt ve bitenleri tahliye et
+        if (DungeonManager.Instance != null)
+        {
+            DungeonManager.Instance.ProcessEntityDurations();
         }
         
         PrepareDailyEntities();
@@ -1185,7 +1210,7 @@ public class GameManager : MonoBehaviour
                                 Debug.Log($"🎬 Ending Video/Name: {acceptedEvent.specialEndingVideo}");
                                 Debug.Log($"🎬 Event: {acceptedEvent.eventResult}");
                                 Debug.Log($"🎬 =============================================");
-                                TriggerSpecialEnding(acceptedEvent);
+                               
                                 acceptedEvent.isCompleted = true;
                                 SaveGameState();
                                 return;
@@ -1226,20 +1251,6 @@ public class GameManager : MonoBehaviour
     /// <summary>
     /// Özel ending'i tetikle
     /// </summary>
-    private void TriggerSpecialEnding(AcceptedListEvent acceptedEvent)
-    {
-        if (string.IsNullOrEmpty(acceptedEvent.specialEndingVideo))
-        {
-            Debug.LogWarning("⚠️ Special ending video ismi belirtilmemiş!");
-            return;
-        }
-        
-        Debug.Log($"🎬 Özel Ending Oynatılıyor: {acceptedEvent.specialEndingVideo}");
-        
-        // TODO: Video oynatma sistemi buraya eklenecek
-        // VideoManager.Instance?.PlayVideo(acceptedEvent.specialEndingVideo);
-        
-        // Şimdilik sadece debug
-    }
+   
     #endregion
 }

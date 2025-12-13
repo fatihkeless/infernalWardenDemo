@@ -3,12 +3,26 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [System.Serializable]
+public class EntityDuration
+{
+    public int entityID;
+    public int remainingDays;
+    
+    public EntityDuration(int id, int days)
+    {
+        entityID = id;
+        remainingDays = days;
+    }
+}
+
+[System.Serializable]
 public class DungeonData
 {
     public string dungeonID;
     public string dungeonName;
     public int dungeonSlot;
     public List<int> registeredEntityIDs = new List<int>();
+    public List<EntityDuration> entityDurations = new List<EntityDuration>(); // Entity ID -> Kalan gün sayısı
     
     public DungeonData(string id, string name, int slot)
     {
@@ -16,6 +30,7 @@ public class DungeonData
         dungeonName = name;
         dungeonSlot = slot;
         registeredEntityIDs = new List<int>();
+        entityDurations = new List<EntityDuration>();
     }
 }
 
@@ -41,6 +56,7 @@ public class DungeonDatabase
 {
     public List<DungeonData> dungeons = new List<DungeonData>();
     public float globalChaos;
+    public float temperature; // Yeni temperature resource
     public List<DailyChaosRecord> chaosHistory = new List<DailyChaosRecord>();
     public List<string> pendingChaosEvents = new List<string>();
     public LastPlacementRecord lastPlacement;
@@ -50,6 +66,7 @@ public class DungeonDatabase
     {
         dungeons = new List<DungeonData>();
         globalChaos = 0f;
+        temperature = 0f;
         chaosHistory = new List<DailyChaosRecord>();
         pendingChaosEvents = new List<string>();
         lastPlacement = null;

@@ -53,6 +53,16 @@ public class PauseManager : MonoBehaviour
     
     [SerializeField] protected internal List<Button> loadButtons = new List<Button>();
     
+    [Header("Options Menu Panel")]
+
+    [SerializeField] protected Button fullScreenButton;
+    [SerializeField] protected Button windowModeButton;
+    [SerializeField] protected Scrollbar MusicScrollBar;
+    [SerializeField] protected Scrollbar SfxScrollBar;
+
+    private bool isUpdatingScrollbars = false;
+    
+    
     [Header("Scene Names")]
     [SerializeField] protected internal string gameSceneName = "GameScene";
     
@@ -176,8 +186,14 @@ public class PauseManager : MonoBehaviour
         SetupNewGameConfirmationButtons();
         SetupNameInputPanelButtons();
         
+        // Options panel button'larını ve scrollbar'ları ayarla
+        SetupOptionsPanel();
+        
         // Button durumlarını güncelle
         RefreshButtonStates();
+        
+        // Başlangıç ayarlarını yükle (coroutine ile AudioManager'ın hazır olmasını bekle)
+        StartCoroutine(LoadSettingsDelayed());
     }
     
     /// <summary>
@@ -596,10 +612,239 @@ public class PauseManager : MonoBehaviour
         if (optionsPanel != null)
         {
             optionsPanel.SetActive(true);
+            
+            // DÜZELTME: Panel açıldıktan sonra scrollbar'ları güncelle
+            StartCoroutine(UpdateScrollbarsDelayed());
         }
         else
         {
             Debug.LogWarning("⚠️ Options panel atanmamış!");
+        }
+    }
+
+    private IEnumerator UpdateScrollbarsDelayed()
+    {
+        // 1 frame bekle (panel'in tam açılması için)
+        yield return null;
+        
+        UpdateScrollbars();
+    }
+    
+    /// <summary>
+    /// Options panel button'larını ve scrollbar'ları ayarla
+    /// </summary>
+    private void SetupOptionsPanel()
+    {
+        // SFX Scrollbar
+        if (SfxScrollBar != null)
+        {
+            SfxScrollBar.onValueChanged.RemoveAllListeners();
+            SfxScrollBar.onValueChanged.AddListener(OnSFXVolumeChanged);
+            Debug.Log("✅ SFX Scrollbar listener eklendi");
+        }
+        else
+        {
+            Debug.LogWarning("⚠️ SFX Scrollbar atanmamış!");
+        }
+        
+        // Music Scrollbar
+        if (MusicScrollBar != null)
+        {
+            MusicScrollBar.onValueChanged.RemoveAllListeners();
+            MusicScrollBar.onValueChanged.AddListener(OnMusicVolumeChanged);
+            Debug.Log("✅ Music Scrollbar listener eklendi");
+        }
+        else
+        {
+            Debug.LogWarning("⚠️ Music Scrollbar atanmamış!");
+        }
+        
+        // Window Mode Button
+        if (windowModeButton != null)
+        {
+            windowModeButton.onClick.RemoveAllListeners();
+            windowModeButton.onClick.AddListener(OnWindowModeClicked);
+        }
+        
+        // Fullscreen Button
+        if (fullScreenButton != null)
+        {
+            fullScreenButton.onClick.RemoveAllListeners();
+            fullScreenButton.onClick.AddListener(OnFullScreenClicked);
+        }
+    }
+    
+    /// <summary>
+    /// SFX ses seviyesi değiştiğinde
+    /// </summary>
+    private void OnSFXVolumeChanged(float value)
+{
+    // DÜZELTME: Loop önleme
+    if (isUpdatingScrollbars)
+    {
+        return;
+    }
+    
+    if (AudioManager.Instance == null)
+    {
+        Debug.LogWarning("⚠️ AudioManager bulunamadı! SFX volume ayarlanamadı.");
+        return;
+    }
+    
+    AudioManager.Instance.SetSFXVolume(value);
+    Debug.Log($"🔊 SFX Volume: {value:F2}");
+}
+    
+    /// <summary>
+    /// Müzik ses seviyesi değiştiğinde
+    /// </summary>
+    private void OnMusicVolumeChanged(float value)
+{
+    // DÜZELTME: Loop önleme
+    if (isUpdatingScrollbars)
+    {
+        return;
+    }
+    
+    if (AudioManager.Instance == null)
+    {
+        Debug.LogWarning("⚠️ AudioManager bulunamadı! Music volume ayarlanamadı.");
+        return;
+    }
+    
+    AudioManager.Instance.SetMusicVolume(value);
+    Debug.Log($"🎵 Music Volume: {value:F2}");
+}
+    
+    /// <summary>
+    /// Window mode'a geç
+    /// </summary>
+    private void OnWindowModeClicked()
+    {
+        Screen.fullScreen = false;
+        Screen.fullScreenMode = FullScreenMode.Windowed;
+        PlayerPrefs.SetInt("FULLSCREEN", 0);
+        PlayerPrefs.Save();
+        Debug.Log($"🪟 Window mode aktif - Resolution: {Screen.width}x{Screen.height}");
+    }
+    
+    /// <summary>
+    /// Fullscreen mode'a geç
+    /// </summary>
+    private void OnFullScreenClicked()
+    {
+        Screen.fullScreen = true;
+        Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+        PlayerPrefs.SetInt("FULLSCREEN", 1);
+        PlayerPrefs.Save();
+        Debug.Log($"🖥️ Fullscreen mode aktif - Resolution: {Screen.width}x{Screen.height}");
+    }
+    
+    /// <summary>
+    /// Scrollbar'ları güncelle (mevcut değerleri göster)
+    /// </summary>
+    private void UpdateScrollbars()
+    {
+        if (AudioManager.Instance == null)
+        {
+            Debug.LogWarning("⚠️ AudioManager bulunamadı! Scrollbar'lar güncellenemedi.");
+            return;
+        }
+        
+        // DÜZELTME: Event loop'unu önle
+        isUpdatingScrollbars = true;
+        
+        try
+        {
+            if (SfxScrollBar != null)
+            {
+                float sfxVolume = AudioManager.Instance.GetSFXVolume();
+                SfxScrollBar.value = sfxVolume;
+                Debug.Log($"🔊 SFX Scrollbar güncellendi: {sfxVolume:F2}");
+            }
+            else
+            {
+                Debug.LogWarning("⚠️ SFX Scrollbar atanmamış!");
+            }
+            
+            if (MusicScrollBar != null)
+            {
+                float musicVolume = AudioManager.Instance.GetMusicVolume();
+                MusicScrollBar.value = musicVolume;
+                Debug.Log($"🎵 Music Scrollbar güncellendi: {musicVolume:F2}");
+            }
+            else
+            {
+                Debug.LogWarning("⚠️ Music Scrollbar atanmamış!");
+            }
+        }
+        finally
+        {
+            // DÜZELTME: Flag'i her durumda sıfırla
+            isUpdatingScrollbars = false;
+        }
+    }
+
+    
+    /// <summary>
+    /// Başlangıç ayarlarını yükle (AudioManager'ın hazır olmasını bekle)
+    /// </summary>
+    private IEnumerator LoadSettingsDelayed()
+    {
+        // DÜZELTME: AudioManager'ın hazır olmasını bekle (max 5 saniye)
+        float waitTime = 0f;
+        while (AudioManager.Instance == null && waitTime < 5f)
+        {
+            waitTime += Time.deltaTime;
+            yield return null;
+        }
+        
+        if (AudioManager.Instance == null)
+        {
+            Debug.LogError("❌ AudioManager 5 saniye içinde bulunamadı!");
+            yield break;
+        }
+        
+        Debug.Log("✅ AudioManager hazır, ayarlar yükleniyor...");
+        
+        // DÜZELTME: Event loop'unu önle
+        isUpdatingScrollbars = true;
+        
+        try
+        {
+            // Ses seviyelerini yükle ve scrollbar'ları güncelle
+            if (SfxScrollBar != null)
+            {
+                float sfxVolume = AudioManager.Instance.GetSFXVolume();
+                SfxScrollBar.value = sfxVolume;
+                Debug.Log($"🔊 SFX başlangıç volume: {sfxVolume:F2}");
+            }
+            
+            if (MusicScrollBar != null)
+            {
+                float musicVolume = AudioManager.Instance.GetMusicVolume();
+                MusicScrollBar.value = musicVolume;
+                Debug.Log($"🎵 Music başlangıç volume: {musicVolume:F2}");
+            }
+        }
+        finally
+        {
+            isUpdatingScrollbars = false;
+        }
+        
+        // Ekran modunu yükle
+        int fullscreen = PlayerPrefs.GetInt("FULLSCREEN", 1);
+        if (fullscreen == 1)
+        {
+            Screen.fullScreen = true;
+            Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+            Debug.Log("🖥️ Fullscreen mode yüklendi");
+        }
+        else
+        {
+            Screen.fullScreen = false;
+            Screen.fullScreenMode = FullScreenMode.Windowed;
+            Debug.Log("🪟 Window mode yüklendi");
         }
     }
     
@@ -644,16 +889,17 @@ public class PauseManager : MonoBehaviour
     /// </summary>
     private void OnOptionsFromPauseClicked()
     {
-         if (pauseMenuPanel != null)
+        if (optionsPanel != null)
         {
-            pauseMenuPanel.SetActive(false);
+            optionsPanel.SetActive(true);
+            // Scrollbar'ları güncelle
+            StartCoroutine(UpdateScrollbarsDelayed());
+            Debug.Log("⚙️ Options paneli açıldı (Pause menüden)");
         }
-        
-        // Oyunu devam ettir
-        Time.timeScale = 1f;
-        isPaused = false;
-        
-        Debug.Log("⚙️ Options paneli daha sonra ayarlanacak (Pause menüden)");
+        else
+        {
+            Debug.LogWarning("⚠️ Options panel atanmamış!");
+        }
     }
     
     /// <summary>

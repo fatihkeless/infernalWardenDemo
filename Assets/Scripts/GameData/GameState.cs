@@ -10,11 +10,14 @@ public class GameState
     // ListGiven eventlerini takip etmek için
     public List<AcceptedListEvent> acceptedListEvents = new List<AcceptedListEvent>(); // Kabul edilmiş özel listeler
     
+    public bool introVideoPlayed = false; // Intro video oynatıldı mı?
+    
     public GameState()
     {
         currentDay = 1;
         waitlistIDs = new List<int>();
         acceptedListEvents = new List<AcceptedListEvent>();
+        introVideoPlayed = false;
     }
 }
 

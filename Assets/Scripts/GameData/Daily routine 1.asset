@@ -12,18 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 945d10c6e462743188d8a22e9a01d99a, type: 3}
   m_Name: Daily routine 1
   m_EditorClassIdentifier: 
+  chaosStarter: 10
+  temperatureStarter: 10
   DailyRoutineDatas:
   - day: 1
     RoutineOrder: 090000000d000000000000000b000000
-    Events:
-    - conditionType: 1
-      entityA: 13
-      entityB: -1
-      eventResult: Kalen List Given
-      specialList: 000000000b0000000a000000
-      listTargetEntity: daada
-      specialEndingVideo: dada
-      bookPage: {fileID: 8949158481562614402, guid: 4c4af22c759764fab9c97106457ab745, type: 3}
+    Events: []
   - day: 2
     RoutineOrder: 0a000000070000000600000010000000
     Events: []
@@ -59,7 +53,7 @@ MonoBehaviour:
       specialList: 100000000c00000011000000
       listTargetEntity: 
       specialEndingVideo: 
-      bookPage: {fileID: 0}
+      bookPage: {fileID: 4429935874211997784, guid: 27880d61a05a549bda140ba2132e4514, type: 3}
   - day: 6
     RoutineOrder: 
     Events:

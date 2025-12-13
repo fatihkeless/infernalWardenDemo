@@ -5,55 +5,76 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
 
-public class Dungeon : MonoBehaviour, IPointerClickHandler
+public class Dungeon : MonoBehaviour
 {
     public GameObject DungeonObject;
-    public Text DungeonName;
+    public string DungeonName;
+
+    public Button dungeonButton;
     
     [Header("Confirmation Panel")]
-    public GameObject confirmationPanel; // Unity'den atanacak onay paneli
-    public GameObject fullPanel; // Unity'den atanacak onay paneli
-    public Button yesButton; // Yes button
-    public Button noButton; // No button
-    
-    private static Dungeon activeDungeon;
-    private static bool confirmationButtonsInitialized = false;
+    public GameObject confirmationPanel;
+    public GameObject fullPanel;
+    public Button yesButton;
+    public Button noButton;
+
+    [Header("MAP SELECTED CARD Panel")]
+    public GameObject selectedCardPanel;
+    public Image dungeonMapImg;
+    public Sprite dungeonMapOrginalImg;
+    public Text dungeonNameCard;
+    public Button oneDayButton;
+    public Button threeDayButton;
+    public Button fiveDayButton;
+    public Button sevenDayButton;
+    public Button placeInDungeon;
+    public List<Image> slotImages;
+    public Sprite selectedImg;
+    public Sprite emptySlot;
+    public Sprite busySlot;
+    public Sprite lockedSlot;
+
+    // DÜZELTME: activeDungeon yerine currentlyViewedDungeon kullan
+    private static Dungeon currentlyViewedDungeon; // Şu anda paneli açık olan dungeon
     private static Button globalYesButton;
     private static Button globalNoButton;
+    private static Button globalPlaceInDungeonButton; // Global button referansı
     private Coroutine fullPanelCoroutine;
     
-    // Static selectedEntity referansı (başka yerden set edilebilir)
     public static EntityData selectedEntity = null;
     private string dungeonID;
     private DungeonLocation dungeonLocationType;
     private List<Button> dungeonButtons = new List<Button>();
     public GameObject DungeonMapObj;
     
-    // Spawn edilen prefab'leri takip etmek için
     private static List<GameObject> spawnedPrefabs = new List<GameObject>();
-
+    
+    private static Button selectedDayButton = null;
+    private static int selectedDayButtonIndex = 0;
+    private Sprite[] dayButtonOriginalSprites = new Sprite[4];
+    
     public int dungeonSlot;
 
-    // Start is called before the first frame update
+    void Awake()
+    {
+        dungeonButton = this.gameObject.GetComponent<Button>();
+        DungeonName = gameObject.name;
+        dungeonID = GetUniqueDungeonID();
+        
+        Debug.Log($"🏛️ Dungeon Awake: Name={gameObject.name}, ID={dungeonID}, Tag={gameObject.tag}");
+    }
+
     void Start()
     {
-       
         DungeonObject = this.gameObject;
-
         DungeonMapObj = GameObject.FindGameObjectWithTag("DungeonMap");
+        dungeonButton.onClick.AddListener(selectedMapCardUpdate);
         
-        dungeonID = gameObject.name;
-        
-        // Tag'den DungeonLocation'ı belirle
         ParseDungeonLocationFromTag();
-        
-        // Child'lardaki button'ları bul ve onClick event'lerine bağla
-        SetupDungeonButtons();
-        
-        // Confirmation panel button'larını ayarla
         SetupConfirmationButtons();
+        SetupDayButtons();
+        SetupPlaceInDungeonButton();
         
-        // Başlangıçta panelleri kapat
         if (confirmationPanel != null)
         {
             confirmationPanel.SetActive(false);
@@ -63,167 +84,146 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
         {
             fullPanel.SetActive(false);
         }
+        
+        Debug.Log($"✅ Dungeon başlatıldı: {dungeonID} (Location: {dungeonLocationType})");
     }
     
-    /// <summary>
-    /// Confirmation panel button'larını ayarla
-    /// </summary>
-    private void SetupConfirmationButtons()
-    {
-        if (confirmationButtonsInitialized)
-        {
-            return;
-        }
-        
-        if (yesButton == null || noButton == null)
-        {
-            Debug.LogWarning("⚠️ Confirmation buttons atanmamış!");
-            return;
-        }
-        
-        globalYesButton = yesButton;
-        globalNoButton = noButton;
-        
-        globalYesButton.onClick.RemoveAllListeners();
-        globalNoButton.onClick.RemoveAllListeners();
-        
-        globalYesButton.onClick.AddListener(OnGlobalYesButtonClicked);
-        globalNoButton.onClick.AddListener(OnGlobalNoButtonClicked);
-        
-        confirmationButtonsInitialized = true;
-    }
-    
-    /// <summary>
-    /// Child GameObject'lerindeki button'ları bul ve onClick event'lerine bağla
-    /// </summary>
-    private void SetupDungeonButtons()
-    {
-        dungeonButtons.Clear();
-        
-        // GetChild(0) ve GetChild(2) içindeki button'ları bul
-        if (transform.childCount > 0)
-        {
-            // GetChild(0) içindeki button'ları bul
-            Button button0 = transform.GetChild(0).GetComponent<Button>();
-            if (button0 != null)
-            {
-                button0.onClick.AddListener(HandleDungeonClick);
-                dungeonButtons.Add(button0);
-                Debug.Log($"✅ GetChild(0) button bulundu ve bağlandı: {transform.GetChild(0).name}");
-            }
-            
-            // GetChild(0) altındaki tüm child'larda button ara
-            FindButtonsInChildren(transform.GetChild(0));
-        }
-        
-        if (transform.childCount > 2)
-        {
-            // GetChild(2) içindeki button'ları bul
-            Button button2 = transform.GetChild(2).GetComponent<Button>();
-            if (button2 != null)
-            {
-                button2.onClick.AddListener(HandleDungeonClick);
-                dungeonButtons.Add(button2);
-                Debug.Log($"✅ GetChild(2) button bulundu ve bağlandı: {transform.GetChild(2).name}");
-            }
-            
-            // GetChild(2) altındaki tüm child'larda button ara
-            FindButtonsInChildren(transform.GetChild(2));
-        }
-        
-        // Tüm child'larda recursive olarak button ara
-        Button[] allButtons = GetComponentsInChildren<Button>(true);
-        foreach (Button btn in allButtons)
-        {
-            if (!dungeonButtons.Contains(btn))
-            {
-                btn.onClick.AddListener(HandleDungeonClick);
-                dungeonButtons.Add(btn);
-                Debug.Log($"✅ Button bulundu ve bağlandı: {btn.gameObject.name}");
-            }
-        }
-        
-        Debug.Log($"📌 Toplam {dungeonButtons.Count} button bulundu ve bağlandı.");
-    }
-    
-    /// <summary>
-    /// Belirli bir transform altındaki tüm button'ları bul
-    /// </summary>
-    private void FindButtonsInChildren(Transform parent)
-    {
-        Button[] buttons = parent.GetComponentsInChildren<Button>(true);
-        foreach (Button btn in buttons)
-        {
-            if (btn.transform != parent && !dungeonButtons.Contains(btn))
-            {
-                btn.onClick.AddListener(HandleDungeonClick);
-                dungeonButtons.Add(btn);
-                Debug.Log($"✅ Child button bulundu ve bağlandı: {btn.gameObject.name}");
-            }
-        }
-    }
-    
-    /// <summary>
-    /// Component destroy edildiğinde listener'ları temizle
-    /// </summary>
-    private void OnDestroy()
-    {
-        foreach (Button btn in dungeonButtons)
-        {
-            if (btn != null)
-            {
-                btn.onClick.RemoveListener(HandleDungeonClick);
-            }
-        }
-        dungeonButtons.Clear();
-    }
-    
-    /// <summary>
-    /// GameObject'in tag'inden DungeonLocation enum değerini parse et
-    /// </summary>
-    private void ParseDungeonLocationFromTag()
+    private string GetUniqueDungeonID()
     {
         string tag = gameObject.tag;
         
-        // Tag'i DungeonLocation enum'ına çevir
-        if (System.Enum.TryParse<DungeonLocation>(tag, true, out DungeonLocation location))
+        if (System.Enum.TryParse<DungeonLocation>(tag, true, out DungeonLocation locationFromTag))
         {
-            dungeonLocationType = location;
+            return locationFromTag.ToString();
         }
-        else
-        {
-            // Tag yoksa veya parse edilemezse, GameObject isminden dene
-            string nameWithoutSpaces = gameObject.name.Replace(" ", "");
-            if (System.Enum.TryParse<DungeonLocation>(nameWithoutSpaces, true, out DungeonLocation locationFromName))
-            {
-                dungeonLocationType = locationFromName;
-            }
-            else
-            {
-                Debug.LogWarning($"⚠️ Dungeon '{dungeonID}' için geçerli bir DungeonLocation bulunamadı. Tag: '{tag}'");
-            }
-        }
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        // Chaos değerleri sadece raporlanıyor
         
+        string nameWithoutSpaces = gameObject.name.Replace(" ", "");
+        if (System.Enum.TryParse<DungeonLocation>(nameWithoutSpaces, true, out DungeonLocation locationFromName))
+        {
+            return locationFromName.ToString();
+        }
+        
+        Debug.LogWarning($"⚠️ Dungeon '{gameObject.name}' için geçerli DungeonLocation bulunamadı!");
+        return gameObject.name;
+    }
+    
+    private void SetupConfirmationButtons()
+    {
+        if (yesButton != null && globalYesButton == null)
+        {
+            globalYesButton = yesButton;
+            globalYesButton.onClick.RemoveAllListeners();
+            globalYesButton.onClick.AddListener(OnGlobalYesButtonClicked);
+        }
+        
+        if (noButton != null && globalNoButton == null)
+        {
+            globalNoButton = noButton;
+            globalNoButton.onClick.RemoveAllListeners();
+            globalNoButton.onClick.AddListener(OnGlobalNoButtonClicked);
+        }
     }
     
     /// <summary>
-    /// Dungeon'a tıklandığında çağrılır - Onay panelini aç
-    /// Button onClick ve IPointerClickHandler için ortak metod
+    /// DÜZELTME: PlaceInDungeon button'unu sadece bir kez ayarla (global)
     /// </summary>
-    private void HandleDungeonClick()
+    private void SetupPlaceInDungeonButton()
     {
-        Debug.Log($"🖱️ Dungeon tıklandı: {dungeonID}");
+        if (placeInDungeon != null && globalPlaceInDungeonButton == null)
+        {
+            globalPlaceInDungeonButton = placeInDungeon;
+            globalPlaceInDungeonButton.onClick.RemoveAllListeners();
+            globalPlaceInDungeonButton.onClick.AddListener(OnGlobalPlaceInDungeonClicked);
+            Debug.Log("✅ Global PlaceInDungeon button ayarlandı");
+            
+            if (selectedCardPanel != null)
+            {
+                selectedCardPanel.SetActive(false);
+            }
+        }
+    }
+    
+    private void SetupDayButtons()
+    {
+        Button[] dayButtons = { oneDayButton, threeDayButton, fiveDayButton, sevenDayButton };
         
-        // Şu anki selectedEntity'yi kullan (GameManager'dan geliyor)
+        for (int i = 0; i < dayButtons.Length; i++)
+        {
+            if (dayButtons[i] != null)
+            {
+                Image buttonImage = dayButtons[i].GetComponent<Image>();
+                if (buttonImage != null)
+                {
+                    dayButtonOriginalSprites[i] = buttonImage.sprite;
+                }
+                
+                int dayIndex = i;
+                dayButtons[i].onClick.RemoveAllListeners();
+                dayButtons[i].onClick.AddListener(() => OnDayButtonClicked(dayButtons[dayIndex], dayIndex));
+            }
+        }
+        
+        if (selectedDayButton == null && oneDayButton != null)
+        {
+            SelectDayButton(oneDayButton, 0);
+        }
+    }
+    
+    private void OnDayButtonClicked(Button clickedButton, int buttonIndex)
+    {
+        SelectDayButton(clickedButton, buttonIndex);
+    }
+    
+    private void SelectDayButton(Button buttonToSelect, int buttonIndex)
+    {
+        if (buttonToSelect == null) return;
+        
+        selectedDayButton = buttonToSelect;
+        selectedDayButtonIndex = buttonIndex;
+        UpdateAllDungeonDayButtons();
+        
+        Debug.Log($"📅 Day button seçildi: {buttonToSelect.name} (Index: {buttonIndex})");
+    }
+    
+    private static void UpdateAllDungeonDayButtons()
+    {
+        Dungeon[] allDungeons = FindObjectsOfType<Dungeon>();
+        foreach (Dungeon dungeon in allDungeons)
+        {
+            if (dungeon != null)
+            {
+                dungeon.UpdateDayButtonVisuals();
+            }
+        }
+    }
+    
+    private int GetSelectedDayDuration()
+    {
+        switch (selectedDayButtonIndex)
+        {
+            case 0: return 1;
+            case 1: return 3;
+            case 2: return 5;
+            case 3: return 7;
+            default: return 1;
+        }
+    }
+    
+    /// <summary>
+    /// DÜZELTME: Global PlaceInDungeon button handler
+    /// currentlyViewedDungeon'ı kullanır
+    /// </summary>
+    private static void OnGlobalPlaceInDungeonClicked()
+    {
+        if (currentlyViewedDungeon == null)
+        {
+            Debug.LogWarning("⚠️ Görüntülenen dungeon yok!");
+            return;
+        }
+        
         if (selectedEntity == null)
         {
-            Debug.LogWarning("⚠️ Seçili entity yok! GameManager henüz entity yüklemedi. Lütfen bir saniye bekleyin.");
+            Debug.LogWarning("⚠️ Seçili entity yok!");
             return;
         }
         
@@ -233,79 +233,203 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
             return;
         }
         
-        if (GameManager.Instance == null)
+        // DÜZELTME: currentlyViewedDungeon'ı kullan
+        if (currentlyViewedDungeon.IsDungeonFull())
         {
-            Debug.LogError("❌ GameManager bulunamadı!");
+            Debug.Log($"⚠️ Dungeon dolu: {currentlyViewedDungeon.dungeonID}");
+            currentlyViewedDungeon.ShowFullPanelFeedback();
             return;
         }
         
-        activeDungeon = this;
+        Debug.Log($"✅ Place in dungeon: {GetEntityDisplayName(selectedEntity)} → {currentlyViewedDungeon.dungeonID}");
+        
+        if (currentlyViewedDungeon.confirmationPanel != null)
+        {
+            currentlyViewedDungeon.confirmationPanel.SetActive(true);
+        }
+        else
+        {
+            currentlyViewedDungeon.ConfirmEntityPlacement();
+        }
+    }
+    
+    private void ParseDungeonLocationFromTag()
+    {
+        string tag = gameObject.tag;
+        
+        if (System.Enum.TryParse<DungeonLocation>(tag, true, out DungeonLocation location))
+        {
+            dungeonLocationType = location;
+        }
+        else
+        {
+            string nameWithoutSpaces = gameObject.name.Replace(" ", "");
+            if (System.Enum.TryParse<DungeonLocation>(nameWithoutSpaces, true, out DungeonLocation locationFromName))
+            {
+                dungeonLocationType = locationFromName;
+            }
+            else
+            {
+                Debug.LogWarning($"⚠️ Dungeon '{dungeonID}' için geçerli DungeonLocation bulunamadı. Tag: '{tag}'");
+            }
+        }
+    }
+
+    void Update()
+    {
+        // Chaos değerleri
+    }
+
+    /// <summary>
+    /// DÜZELTME: Panel açıldığında currentlyViewedDungeon'ı set et
+    /// </summary>
+    void selectedMapCardUpdate()
+    {
+        // Bu dungeon'ı aktif olarak işaretle
+        currentlyViewedDungeon = this;
+        Debug.Log($"🎯 Görüntülenen dungeon: {dungeonID}");
+        
+        if (selectedCardPanel != null)
+        {
+            selectedCardPanel.SetActive(true);
+        }
+        
+        dungeonNameCard.text = DungeonName;
+        dungeonMapImg.sprite = dungeonMapOrginalImg;
+        
+        UpdateDayButtonVisuals();
+        
+        int registeredEntityCount = 0;
+        if (DungeonManager.Instance != null)
+        {
+            DungeonData dungeonData = DungeonManager.Instance.GetDungeonData(dungeonID);
+            if (dungeonData != null)
+            {
+                registeredEntityCount = dungeonData.registeredEntityIDs.Count;
+                Debug.Log($"📊 Dungeon {dungeonID}: {registeredEntityCount}/{dungeonSlot} slot dolu");
+            }
+        }
+        
+        for(int i = 0; i < slotImages.Count; i++)
+        {
+            if(i < dungeonSlot)
+            {
+                if(i < registeredEntityCount)
+                {
+                    slotImages[i].sprite = busySlot;
+                }
+                else
+                {
+                    slotImages[i].sprite = emptySlot;
+                }
+            }
+            else
+            {
+                slotImages[i].sprite = lockedSlot;
+            }
+        }
+    }
+    
+    private void UpdateDayButtonVisuals()
+    {
+        Button[] dayButtons = { oneDayButton, threeDayButton, fiveDayButton, sevenDayButton };
+        
+        for (int i = 0; i < dayButtons.Length; i++)
+        {
+            if (dayButtons[i] != null)
+            {
+                Image buttonImage = dayButtons[i].GetComponent<Image>();
+                if (buttonImage != null)
+                {
+                    if (i == selectedDayButtonIndex && selectedImg != null)
+                    {
+                        buttonImage.sprite = selectedImg;
+                    }
+                    else
+                    {
+                        if (dayButtonOriginalSprites[i] != null)
+                        {
+                            buttonImage.sprite = dayButtonOriginalSprites[i];
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    private void HandleDungeonClick()
+    {
+        Debug.Log($"🖱️ Dungeon tıklandı: {dungeonID}");
+        
+        if (selectedEntity == null)
+        {
+            Debug.LogWarning("⚠️ Seçili entity yok!");
+            return;
+        }
+        
+        currentlyViewedDungeon = this;
         
         if (IsDungeonFull())
         {
-            Debug.Log($"⚠️ Dungeon dolu: {dungeonID}. Yeni entity kabul edilmiyor.");
+            Debug.Log($"⚠️ Dungeon dolu: {dungeonID}");
             ShowFullPanelFeedback();
             return;
         }
         
-        Debug.Log($"✅ Entity hazır: {GetEntityDisplayName(selectedEntity)} → {dungeonID} dungeon'ına yerleştirilecek");
+        Debug.Log($"✅ Entity hazır: {GetEntityDisplayName(selectedEntity)} → {dungeonID}");
         
-        // Confirmation panel'i aç
         if (confirmationPanel != null)
         {
             confirmationPanel.SetActive(true);
-            Debug.Log($"❓ Onay paneli açıldı: Entity {GetEntityDisplayName(selectedEntity)} → {dungeonID}");
         }
         else
         {
-            Debug.LogWarning("⚠️ Confirmation panel atanmamış! Direkt kayıt yapılıyor.");
-            // Panel yoksa direkt kaydet (fallback)
             ConfirmEntityPlacement();
         }
     }
     
-    /// <summary>
-    /// Yes button'a basıldığında - Entity'yi kaydet
-    /// </summary>
     private static void OnGlobalYesButtonClicked()
     {
-        if (activeDungeon == null)
+        if (currentlyViewedDungeon == null)
         {
             Debug.LogWarning("⚠️ Onaylanacak aktif dungeon yok!");
             return;
         }
         
-        Debug.Log("✅ Yes button tıklandı - Entity kaydediliyor");
-        activeDungeon.HideConfirmationPanel();
-        activeDungeon.ConfirmEntityPlacement();
+        // Dungeon'a giriş sesi çal
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayDungeonInSound();
+        }
+        
+        if (currentlyViewedDungeon.selectedCardPanel != null)
+        {
+            currentlyViewedDungeon.selectedCardPanel.SetActive(false);
+        }
+        
+        Debug.Log($"✅ Yes button tıklandı - {currentlyViewedDungeon.dungeonID}");
+        currentlyViewedDungeon.HideConfirmationPanel();
+        currentlyViewedDungeon.ConfirmEntityPlacement();
     }
     
-    /// <summary>
-    /// No button'a basıldığında - İptal et ve prefab'leri temizle
-    /// </summary>
     private static void OnGlobalNoButtonClicked()
     {
-        if (activeDungeon == null)
+        if (currentlyViewedDungeon == null)
         {
             Debug.LogWarning("⚠️ İptal edilecek aktif dungeon yok!");
             return;
         }
         
-        Debug.Log($"❌ No button tıklandı - İptal ediliyor");
-        activeDungeon.HideConfirmationPanel();
-        activeDungeon.ClearSpawnedPrefabs();
+        Debug.Log($"❌ No button tıklandı - {currentlyViewedDungeon.dungeonID}");
+        currentlyViewedDungeon.HideConfirmationPanel();
+        currentlyViewedDungeon.ClearSpawnedPrefabs();
         
-        if (activeDungeon.DungeonMapObj != null)
+        if (currentlyViewedDungeon.confirmationPanel != null)
         {
-            activeDungeon.DungeonMapObj.SetActive(false);
+            currentlyViewedDungeon.confirmationPanel.SetActive(false);
         }
-        
-        Debug.Log($"🔄 İptal edildi. Başka bir dungeon seçilebilir.");
     }
     
-    /// <summary>
-    /// Entity'yi dungeon'a kaydet (Yes button sonrası)
-    /// </summary>
     private void ConfirmEntityPlacement()
     {
         if (selectedEntity == null)
@@ -314,17 +438,21 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
             return;
         }
         
-        // Entity'nin bu dungeon'daki zone türünü belirle
+        string targetDungeonID = this.dungeonID;
+        DungeonLocation targetDungeonLocation = this.dungeonLocationType;
+        
+        Debug.Log($"🔍 Entity yerleştiriliyor: {GetEntityDisplayName(selectedEntity)} → DungeonID: {targetDungeonID}");
+        
         string zoneType = "Unknown";
-        if (selectedEntity.BestZone != null && selectedEntity.BestZone.Contains(dungeonLocationType))
+        if (selectedEntity.BestZone != null && selectedEntity.BestZone.Contains(targetDungeonLocation))
         {
             zoneType = "Best Zone";
         }
-        else if (selectedEntity.AcceptableZones != null && selectedEntity.AcceptableZones.Contains(dungeonLocationType))
+        else if (selectedEntity.AcceptableZones != null && selectedEntity.AcceptableZones.Contains(targetDungeonLocation))
         {
             zoneType = "Acceptable Zone";
         }
-        else if (selectedEntity.ForbiddenZones != null && selectedEntity.ForbiddenZones.Contains(dungeonLocationType))
+        else if (selectedEntity.ForbiddenZones != null && selectedEntity.ForbiddenZones.Contains(targetDungeonLocation))
         {
             zoneType = "Forbidden Zone";
         }
@@ -333,37 +461,40 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
             zoneType = "Unlisted Zone";
         }
         
-        Debug.Log($"✅ Entity {GetEntityDisplayName(selectedEntity)} → {dungeonID} ({zoneType}) yerleştirildi!");
+        Debug.Log($"✅ Entity {GetEntityDisplayName(selectedEntity)} → {targetDungeonID} ({zoneType})");
         
-        // Entity'yi geçici olarak sakla (null yapmadan önce)
         EntityData placedEntity = selectedEntity;
         
-        // Entity'yi dungeon'a kaydet ve chaos değişimini uygula
+        int selectedDurationDays = GetSelectedDayDuration();
+        int durationDays = selectedDurationDays + 1;
+        
+        Debug.Log($"📅 Seçilen süre: {selectedDurationDays} gün, Kaydedilecek süre: {durationDays} gün");
+        
         DungeonManager.Instance.RegisterEntityToDungeon(
-            dungeonID, 
+            targetDungeonID, 
             selectedEntity, 
-            dungeonLocationType
+            targetDungeonLocation,
+            durationDays,
+            selectedDurationDays
         );
 
-        // Entity yerleştirildikten sonra, bir sonraki seçim için selectedEntity'yi null yap
         selectedEntity = null;
-        
-        // Spawn edilmiş prefab'leri temizle (kayıt sonrası)
         ClearSpawnedPrefabs();
         
         if (GameManager.Instance != null)
         {
-            // Entity dungeon'a yerleştirildi - ListGiven kontrolü için
             GameManager.Instance.OnEntityAccepted(placedEntity);
-            
-            // Bir sonraki entity'ye geç
             GameManager.Instance.OnEntityPlaced();
         }
         
-        // DungeonMap'i kapat
         if (DungeonMapObj != null)
         {
             DungeonMapObj.SetActive(false);
+        }
+        
+        if (selectedCardPanel != null)
+        {
+            selectedCardPanel.SetActive(false);
         }
     }
     
@@ -415,9 +546,6 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
         fullPanelCoroutine = null;
     }
     
-    /// <summary>
-    /// Spawn edilmiş prefab'leri temizle
-    /// </summary>
     private void ClearSpawnedPrefabs()
     {
         foreach (GameObject prefab in spawnedPrefabs)
@@ -428,33 +556,16 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
             }
         }
         spawnedPrefabs.Clear();
-        Debug.Log($"🗑️ {spawnedPrefabs.Count} prefab temizlendi");
     }
     
-    /// <summary>
-    /// Prefab spawn edildiğinde bu metodu çağır (public - dışarıdan erişilebilir)
-    /// </summary>
     public static void RegisterSpawnedPrefab(GameObject prefab)
     {
         if (prefab != null && !spawnedPrefabs.Contains(prefab))
         {
             spawnedPrefabs.Add(prefab);
-            Debug.Log($"📦 Prefab kaydedildi: {prefab.name}");
         }
     }
     
-    /// <summary>
-    /// IPointerClickHandler interface'i için
-    /// </summary>
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        HandleDungeonClick();
-    }
-    
-    /// <summary>
-    /// Entity'nin bu dungeon'a ait olup olmadığını kontrol et
-    /// Best Zone, Acceptable Zone veya Forbidden Zone'da olabilir (hepsi geçerli yerleştirme)
-    /// </summary>
     private bool CheckIfEntityBelongsToDungeon(EntityData entity)
     {
         if (entity == null)
@@ -462,39 +573,29 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
             return false;
         }
         
-        // Best Zone'da mı?
         if (entity.BestZone != null && entity.BestZone.Contains(dungeonLocationType))
         {
             return true;
         }
         
-        // Acceptable Zone'da mı?
         if (entity.AcceptableZones != null && entity.AcceptableZones.Contains(dungeonLocationType))
         {
             return true;
         }
         
-        // Forbidden Zone'da mı?
         if (entity.ForbiddenZones != null && entity.ForbiddenZones.Contains(dungeonLocationType))
         {
             return true;
         }
         
-        // Hiçbir listede yoksa, "unlisted" zone olarak kabul edilir (yine de yerleştirilebilir)
         return true;
     }
     
-    /// <summary>
-    /// Bu dungeon'ın DungeonLocation tipini döndür
-    /// </summary>
     public DungeonLocation GetDungeonLocationType()
     {
         return dungeonLocationType;
     }
     
-    /// <summary>
-    /// Dışarıdan selectedEntity'yi set etmek için
-    /// </summary>
     public static void SetSelectedEntity(EntityData entity)
     {
         selectedEntity = entity;
@@ -506,10 +607,7 @@ public class Dungeon : MonoBehaviour, IPointerClickHandler
         {
             Debug.Log("🎯 Seçili Entity kaldırıldı");
         }
-
-       
     }
-
 
     public static string GetEntityDisplayName(EntityData entity)
     {

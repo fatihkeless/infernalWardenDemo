@@ -5,6 +5,12 @@ TagManager:
   serializedVersion: 2
   tags:
   - DungeonMap
+  - Tenebris
+  - Hush
+  - Veles
+  - Ashvault
+  - Aurum
+  - Ashpit
   layers:
   - Default
   - TransparentFX
