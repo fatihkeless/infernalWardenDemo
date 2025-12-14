@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Video;
 
 public class DungeonManager : MonoBehaviour
 {
@@ -12,6 +14,8 @@ public class DungeonManager : MonoBehaviour
     public List<GameObject> dungeonList = new List<GameObject>();
     
     public Transform deneme1;
+
+     private UIManager _uiManager;
     
     protected internal DungeonDatabase dungeonDatabase;
     protected internal Dictionary<string, DungeonData> dungeonDataDict = new Dictionary<string, DungeonData>();
@@ -21,6 +25,15 @@ public class DungeonManager : MonoBehaviour
     protected internal readonly HashSet<string> triggeredDailyEventKeys = new HashSet<string>();
     protected internal int lastEventCheckDay = -1;
     protected internal const string SAVE_FILE_PATH = "DungeonDatabase.json";
+
+    internal UIManager uiManager
+    {
+        get
+        {
+            if (_uiManager == null) _uiManager = UIManager.Instance ?? FindObjectOfType<UIManager>();
+            return _uiManager;
+        }
+    }
    
    
    [ContextMenu("Show Save File Path")]
@@ -132,7 +145,7 @@ public class DungeonManager : MonoBehaviour
     
     private void Awake()
     {
-
+    
         
 
         if (Instance == null)
@@ -166,6 +179,8 @@ public class DungeonManager : MonoBehaviour
         
         InitializeDungeons();
         LogDungeonStatus();
+
+        uiManager.UpdateChaosUI(dungeonDatabase.temperature , 100f);
     }
 
     // Update is called once per frame
@@ -352,7 +367,7 @@ public class DungeonManager : MonoBehaviour
         dungeonDatabase.lastPlacement = new LastPlacementRecord(dungeonID, entityData.ID, chaosChange, chaosReason);
 
         CheckDailyEventsForPlacement(dungeonData, entityData, dungeonID);
-        
+        uiManager.UpdateChaosUI(dungeonDatabase.temperature , 100f);
         SaveDungeonDatabase();
     }
     
@@ -552,8 +567,33 @@ public class DungeonManager : MonoBehaviour
             string displayB = NormalizeEntityName(dailyEvent.entityB.ToString());
             string warningMessage = $"⚠️ Daily event tetiklendi ({eventName}): {displayA} ve {displayB} aynı dungeon'da ({dungeonID}).";
             Debug.LogWarning(warningMessage);
+           StartCoroutine( PlayEndingAndForceEnd(VideoManager.Instance.kalenEndingVideo));
             
             dailyChaosEvents.Add($"[Event] {eventName}: {displayA} + {displayB} @ {dungeonID}");
+        }
+    }
+
+     private IEnumerator PlayEndingAndForceEnd(VideoClip clip)
+    {
+        if (VideoManager.Instance == null)
+        {
+            Debug.LogError("❌ VideoManager bulunamadı — direkt olarak EndOfDemo yapılacak.");
+            // Try to end anyway
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("EndOfDemo"); } catch {}
+            yield break;
+        }
+
+        yield return StartCoroutine(VideoManager.Instance.PlayAndWait(clip, 8f));
+
+        if (!VideoManager.Instance.lastPlayStarted)
+        {
+            Debug.LogWarning("Ending video başlamadı — demo sonlandırılıyor (fallback).");
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("EndOfDemo"); } catch { try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {} }
+        }
+        else
+        {
+            SceneManager.LoadScene("MainScene");
+            Debug.Log("Ending video oynatıldı ve bitti — VideoManager.OnVideoFinished yüklenmiş olabilir.");
         }
     }
     

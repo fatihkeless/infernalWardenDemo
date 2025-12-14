@@ -525,7 +525,7 @@ public class PauseManager : MonoBehaviour
         if (nameInput != null)
         {
             string storedName = PlayerPrefs.GetString(PLAYER_NAME_PREF_KEY, string.Empty);
-            nameInput.text = storedName;
+            // nameInput.text = storedName;
             nameInput.Select();
             nameInput.ActivateInputField();
         }

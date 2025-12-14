@@ -16,13 +16,18 @@ MonoBehaviour:
   temperatureStarter: 10
   DailyRoutineDatas:
   - day: 1
-    RoutineOrder: 090000000d000000000000000b000000
-    Events: []
-  - day: 2
-    RoutineOrder: 0a000000070000000600000010000000
-    Events: []
-  - day: 3
-    RoutineOrder: 00000000030000000800000011000000
+    RoutineOrder: 02000000040000000500000008000000
+    Events:
+    - conditionType: 1
+      entityA: 5
+      entityB: -1
+      eventResult: Kalen List Given
+      specialList: 100000000c00000011000000
+      listTargetEntity: 
+      specialEndingVideo: 
+      bookPage: {fileID: 4429935874211997784, guid: 27880d61a05a549bda140ba2132e4514, type: 3}
+  - day: 1
+    RoutineOrder: 060000001100000009000000
     Events:
     - conditionType: 0
       entityA: 17
@@ -31,8 +36,25 @@ MonoBehaviour:
       specialList: 
       listTargetEntity: 
       specialEndingVideo: 
-      bookPage: {fileID: 0}
+      bookPage: {fileID: 8553804659315726123, guid: 6d87ab914ccab471ebff15c1d33086cc, type: 3}
+  - day: 2
+    RoutineOrder: 100000000c0000001100000008000000
+    Events: []
   - day: 4
+    RoutineOrder: 090000000d000000000000000b000000
+    Events:
+    - conditionType: 3
+      entityA: 2
+      entityB: 0
+      eventResult: "DRASK  zindan\u0131ndan \xE7\u0131kt\u0131"
+      specialList: 
+      listTargetEntity: 
+      specialEndingVideo: 
+      bookPage: {fileID: 0}
+  - day: 5
+    RoutineOrder: 0a000000070000000600000010000000
+    Events: []
+  - day: 6
     RoutineOrder: 0f0000000e0000000c00000001000000
     Events:
     - conditionType: 0
@@ -43,24 +65,13 @@ MonoBehaviour:
       listTargetEntity: 
       specialEndingVideo: 
       bookPage: {fileID: 0}
-  - day: 5
-    RoutineOrder: 02000000040000000500000013000000
-    Events:
-    - conditionType: 1
-      entityA: 5
-      entityB: -1
-      eventResult: Kalen List Given
-      specialList: 100000000c00000011000000
-      listTargetEntity: 
-      specialEndingVideo: 
-      bookPage: {fileID: 4429935874211997784, guid: 27880d61a05a549bda140ba2132e4514, type: 3}
-  - day: 6
+  - day: 7
     RoutineOrder: 
     Events:
     - conditionType: 2
       entityA: -1
       entityB: -1
-      eventResult: Demo End
+      eventResult: 
       specialList: 
       listTargetEntity: 
       specialEndingVideo: 

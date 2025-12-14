@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Video;
@@ -46,7 +47,7 @@ public class VideoManager : MonoBehaviour
         videoPlayer.waitForFirstFrame = true;
         videoPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
 
-        videoPlayer.loopPointReached += _ => HideUI();
+        videoPlayer.loopPointReached += OnVideoFinished;
     }
 
     void CreateUI()
@@ -82,6 +83,8 @@ public class VideoManager : MonoBehaviour
     {
         if (clip == null) return;
 
+        Debug.Log($"🎬 PlayVideo çağrıldı: {clip.name}");
+
         videoUI.SetActive(true);
 
         videoPlayer.clip = clip;
@@ -93,6 +96,48 @@ public class VideoManager : MonoBehaviour
     {
         vp.prepareCompleted -= OnPrepared;
         vp.Play();
+    }
+
+    // Indicates whether the last PlayAndWait actually started playback
+    public bool lastPlayStarted { get; private set; } = false;
+
+    /// <summary>
+    /// Plays the clip and waits until it finishes or a timeout occurs.
+    /// Sets `lastPlayStarted` true if playback actually started.
+    /// Usage: yield return StartCoroutine(VideoManager.Instance.PlayAndWait(clip, 5f));
+    /// </summary>
+    public IEnumerator PlayAndWait(VideoClip clip, float timeoutSeconds = 10f)
+    {
+        lastPlayStarted = false;
+
+        if (clip == null)
+        {
+            Debug.LogWarning("PlayAndWait: clip null");
+            yield break;
+        }
+
+        PlayVideo(clip);
+
+        float timer = 0f;
+
+        // Wait until video actually starts playing or timeout
+        while (!IsPlaying() && timer < timeoutSeconds)
+        {
+            timer += Time.deltaTime;
+            yield return null;
+        }
+
+        if (IsPlaying())
+        {
+            lastPlayStarted = true;
+            // Wait until it stops
+            while (IsPlaying())
+                yield return null;
+        }
+        else
+        {
+            Debug.LogWarning($"PlayAndWait: clip '{clip.name}' did not start within {timeoutSeconds} seconds.");
+        }
     }
 
     public void StopVideo()
@@ -108,6 +153,34 @@ public class VideoManager : MonoBehaviour
         videoUI.SetActive(false);
     }
 
+    void OnVideoFinished(VideoPlayer vp)
+    {
+        HideUI();
+
+        // Eğer kalen ending oynatıldıysa, oyunu sonlandır / EndOfDemo sahnesine geç
+        if (vp != null && vp.clip != null)
+        {
+            if (vp.clip == kalenEndingVideo)
+            {
+                Debug.Log("🎬 Kale ending bitti — EndOfDemo sahnesine geçiliyor.");
+                // Öncelikle EndOfDemo dene, yoksa MainScene
+                try
+                {
+                    SceneManager.LoadScene("EndOfDemo");
+                    return;
+                }
+                catch { }
+
+                try
+                {
+                    SceneManager.LoadScene("MainScene");
+                    return;
+                }
+                catch { }
+            }
+        }
+    }
+
     public bool IsPlaying()
     {
         return videoPlayer.isPlaying;
@@ -116,6 +189,54 @@ public class VideoManager : MonoBehaviour
 {
     return IsPlaying();
 }
+
+    /// <summary>
+    /// Basit isim eşleştirmesi ile tanımlı ending clip'ini oynatır.
+    /// Örn: "kalen" → kalenEndingVideo, "chaos" → chaosEndingVideo
+    /// </summary>
+    public void PlayEndingByName(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            Debug.Log("ℹ️ PlayEndingByName: name boş, chaosEndingVideo oynatılıyor.");
+            PlayVideo(chaosEndingVideo);
+            return;
+        }
+
+        string key = name.ToLowerInvariant();
+        if (key.Contains("kalen"))
+        {
+            PlayVideo(kalenEndingVideo);
+            return;
+        }
+        if (key.Contains("khorvark") || key.Contains("khor"))
+        {
+            PlayVideo(khorvarkEndingVideo);
+            return;
+        }
+        if (key.Contains("chaos"))
+        {
+            PlayVideo(chaosEndingVideo);
+            return;
+        }
+
+        // Fallback
+        Debug.Log($"ℹ️ PlayEndingByName: bilinmeyen isim '{name}', chaosEndingVideo oynatılıyor.");
+        PlayVideo(chaosEndingVideo);
+    }
+
+    /// <summary>
+    /// Returns a VideoClip by a simple name match (or null if not found)
+    /// </summary>
+    public VideoClip GetClipByName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        string key = name.ToLowerInvariant();
+        if (key.Contains("kalen")) return kalenEndingVideo;
+        if (key.Contains("khorvark") || key.Contains("khor")) return khorvarkEndingVideo;
+        if (key.Contains("chaos")) return chaosEndingVideo;
+        return null;
+    }
 
     void Update()
     {

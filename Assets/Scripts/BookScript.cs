@@ -24,7 +24,7 @@ public class BookScript : MonoBehaviour
     
     // Dinamik olarak eklenen sayfalar (ListGiven eventlerinden gelenler)
     // Not: SerializeField sadece Inspector'da gösterir, runtime'da serialize edilmez
-    protected List<GameObject> dynamicPages = new List<GameObject>();
+    [SerializeField]  protected List<GameObject> dynamicPages = new List<GameObject>();
 
     void Awake()
     {
@@ -546,7 +546,7 @@ public class BookScript : MonoBehaviour
             if (matchingEvent != null && matchingEvent.bookPage != null)
             {
                 Debug.Log($"📖 Kaydedilmiş sayfa bulundu ve ekleniyor: {matchingEvent.bookPage.name} (Event: {acceptedEvent.eventResult})");
-                AddDynamicPage(matchingEvent.bookPage);
+               
                 addedCount++;
             }
             else
@@ -558,7 +558,7 @@ public class BookScript : MonoBehaviour
         if (addedCount > 0)
         {
             RefreshPageList();
-            Debug.Log($"✅ BookScript açıldığında {addedCount} sayfa eklendi. Toplam dinamik sayfa: {dynamicPages.Count}");
+            Debug.Log($"✅ BookScript açıldığında {addedCount} sayfa eklendi. Toplam dinamik sayfa: {staticPages.Count}");
         }
         else
         {
@@ -572,6 +572,151 @@ public class BookScript : MonoBehaviour
     public List<GameObject> GetDynamicPages()
     {
         return new List<GameObject>(dynamicPages);
+    }
+
+    public List<GameObject> GetStaticPages()
+    {
+        return new List<GameObject>(staticPages);
+    }
+
+    /// <summary>
+    /// Prefab'tan bir sayfayı statik sayfalara ekle ve pageList içinde uygun yere yerleştir.
+    /// Eğer sayfa zaten varsa, mevcut index'i döner.
+    /// Dönen değer pageList içindeki index'tir (JumpToPageByIndex ile kullanılabilir).
+    /// </summary>
+    public int AddStaticPage(GameObject pagePrefab)
+    {
+        if (pagePrefab == null)
+        {
+            Debug.LogWarning("⚠️ AddStaticPage: pagePrefab null");
+            return -1;
+        }
+
+        string pageName = pagePrefab.name;
+
+        // Eğer zaten staticPages içinde varsa, pageList index'ini döndür
+        for (int i = 0; i < staticPages.Count; i++)
+        {
+            var sp = staticPages[i];
+            if (sp == null) continue;
+            string existing = sp.name.Replace("(Clone)", "");
+            if (existing == pageName)
+            {
+                int existingIndex = pageList.IndexOf(sp);
+                if (existingIndex >= 0) return existingIndex;
+            }
+        }
+
+        // Eğer dinamik sayfalar içinde varsa, statik olarak da ekle (clone edilecek if desired)
+        foreach (var dp in dynamicPages)
+        {
+            if (dp == null) continue;
+            string existing = dp.name.Replace("(Clone)", "");
+            if (existing == pageName)
+            {
+                // dp zaten pageList'te olabilir; ek olarak staticPages'e referans ekle
+                staticPages.Add(dp);
+                int idx = pageList.IndexOf(dp);
+                if (idx == -1)
+                {
+                    pageList.Insert(staticPages.Count - 1, dp);
+                    idx = pageList.IndexOf(dp);
+                }
+                Debug.Log($"📖 AddStaticPage: mevcut dinamik sayfa staticPages'e eklendi: {pageName} -> pageList index {idx}");
+                return idx;
+            }
+        }
+
+        // Yeni instance oluştur
+        GameObject newPage = Instantiate(pagePrefab);
+        if (staticPages.Count > 0 && staticPages[0] != null)
+        {
+            Transform parentTransform = staticPages[0].transform.parent;
+            if (parentTransform != null)
+            {
+                newPage.transform.SetParent(parentTransform, false);
+            }
+        }
+        newPage.name = pageName;
+
+        CanvasGroup cg = GetOrAddCanvasGroup(newPage);
+        cg.alpha = 0;
+        newPage.SetActive(false);
+
+        // Static pages listesine ekle
+        staticPages.Add(newPage);
+
+        // pageList içinde statiklerin sonuna insert et
+        int insertIndex = staticPages.Count - 1; // 0-based
+        if (pageList == null) pageList = new List<GameObject>();
+        if (insertIndex >= 0 && insertIndex <= pageList.Count)
+        {
+            pageList.Insert(insertIndex, newPage);
+        }
+        else
+        {
+            pageList.Add(newPage);
+            insertIndex = pageList.Count - 1;
+        }
+
+        Debug.Log($"✅ AddStaticPage: Yeni statik sayfa eklendi: {pageName} (pageList index: {insertIndex})");
+        return insertIndex;
+    }
+
+    /// <summary>
+    /// StaticPages içindeki index'e göre kitapta atla (pageList index'e dönüştürülür)
+    /// </summary>
+    public void JumpToStaticPageIndex(int staticPageIndex)
+    {
+        if (staticPageIndex < 0 || staticPageIndex >= staticPages.Count)
+        {
+            Debug.LogWarning($"⚠️ JumpToStaticPageIndex: Geçersiz staticPageIndex: {staticPageIndex}");
+            return;
+        }
+
+        var target = staticPages[staticPageIndex];
+        if (target == null)
+        {
+            Debug.LogWarning($"⚠️ JumpToStaticPageIndex: hedef statik sayfa null: index {staticPageIndex}");
+            return;
+        }
+
+        // pageList index'ini bul ve JumpToPageByIndex kullan
+        int pageIndex = pageList.IndexOf(target);
+        if (pageIndex == -1)
+        {
+            Debug.LogWarning($"⚠️ JumpToStaticPageIndex: hedef pageList'te bulunamadı: {target.name}");
+            return;
+        }
+
+        JumpToPageByIndex(pageIndex);
+    }
+
+    /// <summary>
+    /// Kitabı aç ve hedef dinamik sayfaya atla (Transition ile)
+    /// Bu method JumpToPage kısıtlamasını atlar ve güvenli bir şekilde geçiş yapar.
+    /// </summary>
+    public void OpenAndJumpToPage(GameObject targetPage)
+    {
+        if (targetPage == null)
+        {
+            Debug.LogWarning("⚠️ OpenAndJumpToPage: targetPage null");
+            return;
+        }
+
+        RefreshPageList();
+
+        int targetIndex = pageList.IndexOf(targetPage);
+        
+
+        gameObject.SetActive(true);
+
+        if (isTransitioning)
+        {
+            Debug.Log("ℹ️ OpenAndJumpToPage: transition devam ediyor, atlama bekleniyor...");
+        }
+
+        StartCoroutine(TransitionToPage(targetIndex));
     }
 
     /// <summary>

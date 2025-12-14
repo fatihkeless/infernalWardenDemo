@@ -356,7 +356,7 @@ MonoBehaviour:
     PlacedSuccess: 
     NotPlaced: 
   - ID: 17
-    Image: {fileID: 21300000, guid: 84794da16d83c42d0aba154733c939fe, type: 3}
+    Image: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
     Name: 19
     dungeonDurationDays: 1
     Gender: 3

@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Video;
 
 /// <summary>
 /// Ana oyun yöneticisi - Koordinasyon ve orkestrasyon
@@ -18,6 +20,8 @@ public class GameManager : MonoBehaviour
     private SaveLoadManager _saveLoadManager;
     private DialogueManager _dialogueManager;
     private DayManager _dayManager;
+
+    [SerializeField] private BookScript bookScript;
     
     // Property-based lazy loading
     internal UIManager uiManager
@@ -194,18 +198,40 @@ public class GameManager : MonoBehaviour
 }
 private IEnumerator PlayIntroVideoAndWait()
 {
-        if (VideoManager.Instance == null || 
-        VideoManager.Instance.introVideo == null)
-        yield break;
+        if (VideoManager.Instance == null || VideoManager.Instance.introVideo == null)
+            yield break;
 
-    VideoManager.Instance.PlayVideo(
-        VideoManager.Instance.introVideo
-    );
+        yield return StartCoroutine(VideoManager.Instance.PlayAndWait(VideoManager.Instance.introVideo, 8f));
 
-while (VideoManager.Instance.IsPlaying())
-        yield return null;
+        if (!VideoManager.Instance.lastPlayStarted)
+        {
+            Debug.LogWarning("Intro video başlamadı — devam ediliyor.");
+        }
+    }
 
-}
+    private IEnumerator PlayEndingAndForceEnd(VideoClip clip)
+    {
+        if (VideoManager.Instance == null)
+        {
+            Debug.LogError("❌ VideoManager bulunamadı — direkt olarak EndOfDemo yapılacak.");
+            // Try to end anyway
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("EndOfDemo"); } catch {}
+            yield break;
+        }
+
+        yield return StartCoroutine(VideoManager.Instance.PlayAndWait(clip, 8f));
+
+        if (!VideoManager.Instance.lastPlayStarted)
+        {
+            Debug.LogWarning("Ending video başlamadı — demo sonlandırılıyor (fallback).");
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("EndOfDemo"); } catch { try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {} }
+        }
+        else
+        {
+            SceneManager.LoadScene("MainScene");
+            Debug.Log("Ending video oynatıldı ve bitti — VideoManager.OnVideoFinished yüklenmiş olabilir.");
+        }
+    }
 
     /// <summary>
     /// Button event'lerini bağla
@@ -452,7 +478,9 @@ while (VideoManager.Instance.IsPlaying())
         
         // ListGiven kontrolü - entity listede varsa ve kabul edildiyse (execute edilmediyse)
         // Şimdilik debug - daha sonra farklı bir mantık eklenebilir
-        CheckIfEntityIsInAcceptedList(entity, false); // false = execute edilmedi
+        // Bu çağrı, entity'nin gerçekten dungeon'a yerleştirildiği noktada çağrılıyor,
+        // dolayısıyla execute=true (yerleştirildi) olarak işaretleyelim.
+        CheckIfEntityIsInAcceptedList(entity, true);
     }
     #endregion
     
@@ -656,7 +684,7 @@ while (VideoManager.Instance.IsPlaying())
         if (uiManager != null)
         {
             uiManager.UpdateDayUI(dayManager.CurrentDay);
-            uiManager.SetChaosFillActive(false);
+           // uiManager.SetChaosFillActive(false);
         }
         
         SaveGameState();
@@ -690,11 +718,11 @@ while (VideoManager.Instance.IsPlaying())
                 uiManager.ChaosFillImage.gameObject.SetActive(true);
             }
             
-            uiManager.UpdateChaosUI(currentReport.chaosValue);
+            
         }
         else
         {
-            uiManager.SetChaosFillActive(false);
+          // uiManager.SetChaosFillActive(false);
         }
     }
     
@@ -772,7 +800,7 @@ while (VideoManager.Instance.IsPlaying())
             return;
         }
         
-        BookScript bookScript = FindObjectOfType<BookScript>();
+       
         if (bookScript == null)
         {
             Debug.LogWarning($"⚠️ BookScript bulunamadı! Sayfa eklenemedi: {listEvent.eventResult}");
@@ -786,12 +814,12 @@ while (VideoManager.Instance.IsPlaying())
         }
         
         // Sayfayı ekle
-        bookScript.AddDynamicPage(listEvent.bookPage);
+        bookScript.AddStaticPage(listEvent.bookPage);
         
         Debug.Log($"📖 ========== KİTABA SAYFA EKLENDİ ==========");
         Debug.Log($"📖 Event: {listEvent.eventResult}");
         Debug.Log($"📖 Sayfa GameObject: {listEvent.bookPage.name}");
-        Debug.Log($"📖 Toplam dinamik sayfa sayısı: {bookScript.GetDynamicPages().Count}");
+        Debug.Log($"📖 Toplam dinamik sayfa sayısı: {bookScript.GetStaticPages().Count}");
         Debug.Log($"📖 ==========================================");
     }
     
@@ -819,7 +847,7 @@ while (VideoManager.Instance.IsPlaying())
             return;
         }
         
-        BookScript bookScript = FindObjectOfType<BookScript>();
+       
         if (bookScript == null)
         {
             Debug.LogWarning("⚠️ BookScript bulunamadı! Kaydedilmiş sayfalar geri eklenemedi.");
@@ -893,7 +921,7 @@ while (VideoManager.Instance.IsPlaying())
             if (matchingEvent != null && matchingEvent.bookPage != null)
             {
                 // Sayfa zaten eklenmiş mi kontrol et (isim bazlı, Clone olabilir)
-                var existingPages = bookScript.GetDynamicPages();
+                var existingPages = bookScript.GetStaticPages();
                 bool alreadyAdded = false;
                 string targetPageName = matchingEvent.bookPage.name;
                 
@@ -917,7 +945,7 @@ while (VideoManager.Instance.IsPlaying())
                 if (!alreadyAdded)
                 {
                     Debug.Log($"📖 Kaydedilmiş sayfa geri ekleniyor: {targetPageName} (Event: {acceptedEvent.eventResult})");
-                    bookScript.AddDynamicPage(matchingEvent.bookPage);
+                  
                     restoredCount++;
                     Debug.Log($"✅ Kaydedilmiş sayfa geri eklendi: {targetPageName} (Event: {acceptedEvent.eventResult})");
                 }
@@ -1051,13 +1079,128 @@ while (VideoManager.Instance.IsPlaying())
         Debug.Log($"📋 Özel Ending: {listEvent.specialEndingVideo}");
         Debug.Log($"📋 =================================================");
         
-        // Panel'i göster
-        string title = "Özel Görev";
-        string description = $"Size özel bir liste verildi. Bu listedeki kişileri takip etmeniz gerekiyor.\n\n" +
-                           $"Eğer listedeki 3. kişiyi iptal ederseniz, özel bir ending açılacak.\n\n" +
-                           $"Bu görevi kabul ediyor musunuz?";
+        // Otomatik kabul: UI'de Yes/No görünmeyecek, görevi otomatik kabul edip
+        // kitabı açacağız ve akışı diyalog ile devam ettireceğiz.
+        AcceptListGivenEvent(listEvent);
+
+        // Gizli panel varsa kapat
+        uiManager.HideListGivenPanel();
+
+        // Kitabı aç ve son eklenen dinamik sayfaya atla
+       
+        if (bookScript != null)
+        {
+            bookScript.RefreshPageList();
+            var dynPages = bookScript.GetStaticPages();
+            if (dynPages != null && dynPages.Count > 0)
+            {
+                // Son eklenen dinamik sayfayı bul (isim eşleşmesi ile)
+                GameObject target = null;
+                for (int i = dynPages.Count - 1; i >= 0; i--)
+                {
+                    var p = dynPages[i];
+                    if (p != null && listEvent.bookPage != null && p.name.Replace("(Clone)", "") == listEvent.bookPage.name)
+                    {
+                        target = p;
+                        break;
+                    }
+                }
+
+                // Eğer bulunamazsa son dinamik sayfaya atla
+                if (target == null)
+                {
+                    target = dynPages[6];
+
+                }
+
+                // Aç ve atla (güvenli helper)
+                bookScript.OpenAndJumpToPage(target);
+            }
+        }
+
         
-        uiManager.ShowListGivenPanel(title, description, listEvent.specialList);
+
+        // Kısa bekleme sonra karakteri temizle ve akışı devam ettir
+        StartCoroutine(ContinueAfterListGiven());
+    }
+
+    private IEnumerator ContinueAfterListGiven()
+    {
+        yield return new WaitForSeconds(FINAL_DIALOGUE_DURATION);
+        SetEntityVisibility(false);
+        ShowNextEntity();
+    }
+
+    /// <summary>
+    /// Kale ending koşullarını kontrol eder: kabul edilmiş listedeki tüm kişiler
+    /// dungeon'lara yerleştirilmiş olmalı ve her biri 8 gün (selected 7 gün) olarak kaydedilmiş olmalı.
+    /// Eğer herhangi biri eksik veya yanlış kayıtlıysa, koşul başarısız olur.
+    /// </summary>
+    private bool CheckKaleEndingConditions(AcceptedListEvent acceptedEvent)
+    {
+        if (acceptedEvent == null) return false;
+        if (acceptedEvent.specialList == null || acceptedEvent.specialList.Count < 3) return false;
+        if (DungeonManager.Instance == null || entityManager == null) return false;
+
+        var dm = DungeonManager.Instance;
+
+        // Tüm listedeki kişiler için placement ve duration kontrolü yap
+        foreach (var en in acceptedEvent.specialList)
+        {
+            EntityData ed = entityManager.GetEntityByName(en);
+
+            // Bulunamazsa ID bazlı arama
+            if (ed == null)
+            {
+                int enumValue = (int)en;
+                ed = entityManager.GetEntityByID(enumValue);
+                if (ed == null)
+                {
+                    Debug.Log($"ℹ️ CheckKaleEndingConditions: Entity bulunamadı (name/id): {en} / {enumValue}");
+                    return false;
+                }
+            }
+
+            int entityID = ed.ID;
+            bool placedWithCorrectDuration = false;
+
+            // DungeonManager içindeki tüm dungeon'ları kontrol et
+            foreach (var kvp in dm.dungeonDataDict)
+            {
+                var dData = kvp.Value;
+                if (dData == null || dData.registeredEntityIDs == null) continue;
+
+                if (dData.registeredEntityIDs.Contains(entityID))
+                {
+                    // Süre kontrolü: selectedDurationDays == 7 → remainingDays == 8
+                    var durationRecord = dData.entityDurations != null ? dData.entityDurations.Find(d => d.entityID == entityID) : null;
+                    if (durationRecord == null)
+                    {
+                        Debug.Log($"ℹ️ CheckKaleEndingConditions: Süre kaydı bulunamadı for entity {entityID} in dungeon {dData.dungeonID}");
+                        placedWithCorrectDuration = false;
+                    }
+                    else if (durationRecord.remainingDays == 8)
+                    {
+                        placedWithCorrectDuration = true;
+                    }
+                    else
+                    {
+                        Debug.Log($"ℹ️ CheckKaleEndingConditions: Yanlış süre for entity {entityID} in dungeon {dData.dungeonID} => remainingDays={durationRecord.remainingDays}");
+                        placedWithCorrectDuration = false;
+                    }
+
+                    break;
+                }
+            }
+
+            if (!placedWithCorrectDuration)
+            {
+                return false;
+            }
+        }
+
+        // Tüm kişiler doğru şekilde yerleştirilmiş ve 8 gün olarak kaydedilmiş
+        return true;
     }
     
     /// <summary>
@@ -1177,75 +1320,216 @@ while (VideoManager.Instance.IsPlaying())
     /// </summary>
     private void CheckIfEntityIsInAcceptedList(EntityData entity, bool executed)
     {
-        if (entity == null || dayManager == null) return;
+        if (entity == null || dayManager == null)
+        {
+            Debug.Log($"🔍 CheckIfEntityIsInAcceptedList: entity={entity != null}, dayManager={dayManager != null}");
+            return;
+        }
         
         var gameState = dayManager.GetGameState();
         
+        Debug.Log($"🔍 ========== LİSTE KONTROLÜ BAŞLADI ==========");
+        Debug.Log($"🔍 Entity: {entity.Name} (ID: {entity.ID})");
+        Debug.Log($"🔍 Executed: {executed}");
+        Debug.Log($"🔍 Toplam kabul edilmiş liste sayısı: {gameState.acceptedListEvents.Count}");
+        
+        if (gameState.acceptedListEvents.Count == 0)
+        {
+            Debug.Log($"🔍 Kabul edilmiş liste yok. Kontrol sonlandırılıyor.");
+            Debug.Log($"🔍 ==========================================");
+            return;
+        }
+        
         foreach (var acceptedEvent in gameState.acceptedListEvents)
         {
-            if (acceptedEvent.isCompleted) continue; // Zaten tamamlanmış
+            if (acceptedEvent.isCompleted)
+            {
+                Debug.Log($"🔍 Liste zaten tamamlanmış: {acceptedEvent.eventResult}");
+                continue;
+            }
+            
+            Debug.Log($"🔍 Liste kontrol ediliyor: {acceptedEvent.eventResult}");
+            Debug.Log($"🔍 Liste üye sayısı: {acceptedEvent.specialList?.Count ?? 0}");
+            
+            if (acceptedEvent.specialList == null || acceptedEvent.specialList.Count == 0)
+            {
+                Debug.LogWarning($"⚠️ Liste boş veya null: {acceptedEvent.eventResult}");
+                continue;
+            }
             
             // Entity listede var mı kontrol et
             for (int i = 0; i < acceptedEvent.specialList.Count; i++)
             {
                 EntityName listEntity = acceptedEvent.specialList[i];
                 
-                // EntityName ile eşleşme kontrolü
-                if (entity.Name == listEntity || ((EntityName)entity.ID) == listEntity)
+                Debug.Log($"🔍 Liste[{i}]: {listEntity} | Aranan: {entity.Name} (ID: {entity.ID})");
+                
+                // EntityName ile eşleşme kontroli - önce list entry'yi EntityManager ile çözümleyerek doğru ID'yi almayı dene.
+                bool isMatch = false;
+                // Try to resolve the list entry to a real EntityData to obtain correct ID mapping
+                EntityData listEntryEntity = entityManager.GetEntityByName(listEntity);
+                int expectedId;
+                if (listEntryEntity != null)
                 {
+                    expectedId = listEntryEntity.ID;
+                    Debug.Log($"🔍 Liste girdisi EntityManager ile çözüldü: {listEntity} -> ID {expectedId}");
+                }
+                else
+                {
+                    // Fallback: enum'un int değerini kullan
+                    expectedId = (int)listEntity;
+                    Debug.Log($"🔍 Liste girdisi EntityManager ile çözülemedi, enum int değeri kullanılıyor: {expectedId} ({listEntity})");
+                }
+
+                if (entity.ID == expectedId)
+                {
+                    isMatch = true;
+                    Debug.Log($"🔎 EŞLEŞME (ID bazlı): entity.ID={entity.ID} == resolvedListEntryID={expectedId} ({listEntity})");
+                }
+                else if (entity.Name != EntityName.Null && entity.Name == listEntity)
+                {
+                    isMatch = true;
+                    Debug.Log($"🔎 EŞLEŞME (Name bazlı): entity.Name={entity.Name} == listEntry={listEntity}");
+                }
+
+                if (isMatch)
+                {
+                    Debug.Log($"✅ ========== EŞLEŞME BULUNDU! ==========");
+                    Debug.Log($"✅ Entity {entity.Name} listede bulundu!");
+                    Debug.Log($"✅ Sıra: {i + 1}/{acceptedEvent.specialList.Count}");
+                    Debug.Log($"✅ Executed: {executed}");
+                    Debug.Log($"✅ ======================================");
+                    
                     if (i < acceptedEvent.listCompleted.Count)
                     {
                         if (executed)
                         {
                             // Entity execute edildi (reddedildi) - iptal edildi olarak işaretle
-                            acceptedEvent.listCompleted[i] = true; // true = iptal edildi/tamamlandı
+                            acceptedEvent.listCompleted[i] = true;
                             
                             Debug.Log($"📋 Liste takibi: {listEntity} İPTAL EDİLDİ (execute). Sıra: {i + 1}/{acceptedEvent.specialList.Count}");
                             
                             // 3. kişi (index 2) iptal edildi mi kontrol et
                             if (i == 2 && acceptedEvent.specialList.Count > 2)
                             {
-                                Debug.Log($"🎬 ========== ÖZEL ENDİNG TETİKLENİYOR ==========");
-                                Debug.Log($"🎬 3. kişi iptal edildi: {listEntity}");
-                                Debug.Log($"🎬 Ending Video/Name: {acceptedEvent.specialEndingVideo}");
-                                Debug.Log($"🎬 Event: {acceptedEvent.eventResult}");
-                                Debug.Log($"🎬 =============================================");
-                               
-                                acceptedEvent.isCompleted = true;
-                                SaveGameState();
-                                return;
+                                Debug.Log($"🎯 ========== 3. KİŞİ İPTAL EDİLDİ ==========");
+                                Debug.Log($"🎯 Kale ending koşulları kontrol ediliyor...");
+                                
+                                bool shouldTrigger = CheckKaleEndingConditions(acceptedEvent);
+                                
+                                Debug.Log($"🎯 Kale ending kontrol sonucu: {shouldTrigger}");
+                                Debug.Log($"🎯 ==========================================");
+                                
+                                if (shouldTrigger)
+                                {
+                                    Debug.Log($"🎬 ========== ÖZEL KALE ENDİNG TETİKLENİYOR ==========");
+                                    Debug.Log($"🎬 3. kişi iptal edildi: {listEntity}");
+                                    Debug.Log($"🎬 Ending Video/Name: {acceptedEvent.specialEndingVideo}");
+                                    Debug.Log($"🎬 Event: {acceptedEvent.eventResult}");
+                                    Debug.Log($"🎬 VideoManager: {VideoManager.Instance != null}");
+                                    Debug.Log($"🎬 KalenEndingVideo: {VideoManager.Instance?.kalenEndingVideo != null}");
+                                    Debug.Log($"🎬 ====================================================");
+
+                                    if (VideoManager.Instance == null)
+                                    {
+                                        Debug.LogError("❌ VideoManager bulunamadı - kale ending oynatılamıyor.");
+                                    }
+                                    else if (VideoManager.Instance.kalenEndingVideo == null)
+                                    {
+                                        Debug.LogError("❌ VideoManager.kalenEndingVideo atanmadı!");
+                                    }
+                                    else
+                                    {
+                                        Debug.Log("🎬 Kale ending coroutine başlatılıyor...");
+                                        StartCoroutine(PlayEndingAndForceEnd(VideoManager.Instance.kalenEndingVideo));
+                                    }
+
+                                    acceptedEvent.isCompleted = true;
+                                    SaveGameState();
+                                    return;
+                                }
+                                else
+                                {
+                                    Debug.Log($"🎬 ========== CHAOS ENDİNG TETİKLENİYOR ==========");
+                                    Debug.Log($"🎬 Kale ending koşulları sağlanamadı");
+                                    Debug.Log($"🎬 VideoManager: {VideoManager.Instance != null}");
+                                    Debug.Log($"🎬 SpecialEndingVideo: {acceptedEvent.specialEndingVideo}");
+                                    Debug.Log($"🎬 ChaosEndingVideo: {VideoManager.Instance?.chaosEndingVideo != null}");
+                                    Debug.Log($"🎬 ================================================");
+
+                                    if (VideoManager.Instance == null)
+                                    {
+                                        Debug.LogError("❌ VideoManager bulunamadı - ending oynatılamıyor.");
+                                    }
+                                    else
+                                    {
+                                        if (!string.IsNullOrEmpty(acceptedEvent.specialEndingVideo))
+                                        {
+                                            Debug.Log($"🎬 Özel ending ismi kullanılıyor: {acceptedEvent.specialEndingVideo}");
+                                            VideoClip clip = VideoManager.Instance.GetClipByName(acceptedEvent.specialEndingVideo);
+                                            if (clip != null)
+                                            {
+                                                Debug.Log($"🎬 Özel ending clip bulundu, oynatılıyor...");
+                                                StartCoroutine(PlayEndingAndForceEnd(clip));
+                                            }
+                                            else
+                                            {
+                                                Debug.LogWarning("⚠️ Özel ending clip bulunamadı — chaosEndingVideo oynatılıyor.");
+                                                StartCoroutine(PlayEndingAndForceEnd(VideoManager.Instance.chaosEndingVideo));
+                                            }
+                                        }
+                                        else
+                                        {
+                                            Debug.Log("🎬 Özel ending belirtilmemiş - chaosEndingVideo oynatılıyor.");
+                                            StartCoroutine(PlayEndingAndForceEnd(VideoManager.Instance.chaosEndingVideo));
+                                        }
+                                    }
+
+                                    acceptedEvent.isCompleted = true;
+                                    SaveGameState();
+                                    return;
+                                }
                             }
                         }
                         else
                         {
-                            // Entity kabul edildi ama execute edilmedi - listede yapılması gerekenler yapılmadı
-                            Debug.Log($"📋 Liste takibi: {listEntity} kabul edildi ama listedeki görev yapılmadı. Sıra: {i + 1}/{acceptedEvent.specialList.Count}");
-                            // Şimdilik debug - daha sonra farklı bir mantık eklenebilir
+                            Debug.Log($"📋 Liste takibi: {listEntity} kabul edildi ama execute edilmedi. Sıra: {i + 1}/{acceptedEvent.specialList.Count}");
                         }
                         
                         // Tüm liste tamamlandı mı kontrol et
                         bool allCompleted = true;
-                        foreach (bool completed in acceptedEvent.listCompleted)
+                        for (int j = 0; j < acceptedEvent.listCompleted.Count; j++)
                         {
-                            if (!completed)
+                            Debug.Log($"🔍 Liste[{j}] tamamlanma durumu: {acceptedEvent.listCompleted[j]}");
+                            if (!acceptedEvent.listCompleted[j])
                             {
                                 allCompleted = false;
-                                break;
                             }
                         }
+                        
+                        Debug.Log($"🔍 Tüm liste tamamlandı mı: {allCompleted}");
                         
                         if (allCompleted)
                         {
                             acceptedEvent.isCompleted = true;
-                            Debug.Log($"✅ Liste tamamlandı: {acceptedEvent.eventResult}");
+                            Debug.Log($"✅ ========== TÜM LİSTE TAMAMLANDI ==========");
+                            Debug.Log($"✅ Event: {acceptedEvent.eventResult}");
+                            Debug.Log($"✅ =========================================");
                         }
                         
                         SaveGameState();
                         return;
                     }
+                    else
+                    {
+                        Debug.LogError($"❌ Index {i} listCompleted.Count ({acceptedEvent.listCompleted.Count}) dışında!");
+                    }
                 }
             }
         }
+        
+        Debug.Log($"🔍 Entity listede bulunamadı veya eşleşme yok.");
+        Debug.Log($"🔍 ==========================================");
     }
     
     /// <summary>

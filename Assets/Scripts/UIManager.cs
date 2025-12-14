@@ -418,6 +418,18 @@ public class UIManager : MonoBehaviour
         }
         
         listGivenPanel.SetActive(true);
+        // For ListGiven flow we do NOT show Yes/No buttons — this panel is informational only
+        if (listGivenAcceptButton != null)
+        {
+            listGivenAcceptButton.gameObject.SetActive(false);
+            listGivenAcceptButton.interactable = false;
+        }
+        if (listGivenRejectButton != null)
+        {
+            listGivenRejectButton.gameObject.SetActive(false);
+            listGivenRejectButton.interactable = false;
+        }
+
         Debug.Log($"📋 ListGiven Panel açıldı: {title}");
     }
     
