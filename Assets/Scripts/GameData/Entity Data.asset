@@ -70,7 +70,10 @@ MonoBehaviour:
     - he is the warden like sheriff. he will control you
     BookInfo: []
     Notes: []
-    Dialogue: []
+    Dialogue:
+    - They call me Killer frost. But you can also call me Kal'en
+    - They call me Killer frost. But you can also call me Kal'en
+    - They call me Killer frost. But you can also call me Kal'en
     PlacedSuccess: 
     NotPlaced: 
   - ID: 3

@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using UnityEngine.Video;
 
 /// <summary>
@@ -22,6 +24,11 @@ public class GameManager : MonoBehaviour
     private DayManager _dayManager;
 
     [SerializeField] private BookScript bookScript;
+    
+    // Pending ListGiven event - dialogue bitince kitap açılacak
+    private DailyEvent pendingListGivenEventForBook;
+
+    public GameObject maxbuttonHide;
     
     // Property-based lazy loading
     internal UIManager uiManager
@@ -249,6 +256,12 @@ private IEnumerator PlayIntroVideoAndWait()
         uiManager.OnListGivenAcceptClicked += OnListGivenAcceptButtonClicked;
         uiManager.OnListGivenRejectClicked += OnListGivenRejectButtonClicked;
         
+        // DialogueManager event'ini dinle
+        if (dialogueManager != null)
+        {
+            dialogueManager.OnDialoguesCompleted += OnDialoguesCompleted;
+        }
+        
         SetEntityVisibility(false);
     }
     
@@ -286,11 +299,11 @@ private IEnumerator PlayIntroVideoAndWait()
             return;
         }
         
+        // Entity gösterilir gösterilmez ListGiven kontrolü yap ve varsa hemen kabul et
+        CheckAndAcceptListGivenImmediately(entityManager.CurrentEntity);
+        
         SetEntityVisibility(true);
         UpdateEntityUI(entityManager.CurrentEntity);
-        
-        // Entity gösterildiğinde ListGiven kontrolü yap (3 saniye sonra)
-        StartCoroutine(CheckListGivenForCurrentEntity(3f));
         
         Debug.Log($"👁️ Entity gösterildi: {entityManager.GetEntityDisplayName(entityManager.CurrentEntity)}");
     }
@@ -823,28 +836,35 @@ private IEnumerator PlayIntroVideoAndWait()
     // Kitabı aç ve yeni eklenen sayfaya git
     if (addedPageIndex >= 0)
     {
-        // BookScript GameObject'ini aktif et (eğer kapalıysa)
-        if (!bookScript.gameObject.activeSelf)
-        {
-            bookScript.gameObject.SetActive(true);
-        }
+        
         
         // RefreshPageList çağır (dinamik güncellemeler için)
         bookScript.RefreshPageList();
         
         // Yeni sayfaya transition ile geç
-        StartCoroutine(JumpToNewPageAfterDelay(addedPageIndex));
+        StartCoroutine(JumpToNewPageAfterDelay(bookScript.GetStaticPages().Count));
+        StartCoroutine(jumpMaxObjectHideDelay());
     }
 }
 private IEnumerator JumpToNewPageAfterDelay(int pageIndex)
 {
     // Bir frame bekle ki sayfa tam olarak hazır olsun
-    yield return null;
+    yield return new WaitForSeconds(1f);
+    // BookScript GameObject'ini aktif et (eğer kapalıysa)
+        if (!bookScript.gameObject.activeSelf)
+        {
+            bookScript.gameObject.SetActive(true);
+        }
     
     // Sayfaya atla
     bookScript.JumpToPageByIndex(pageIndex);
     
     Debug.Log($"📖 Kitap yeni eklenen sayfaya açıldı (Index: {pageIndex})");
+}
+
+private IEnumerator jumpMaxObjectHideDelay(){
+    yield return new WaitForSeconds(5f);
+    maxbuttonHide.SetActive(true);
 }
     
     /// <summary>
@@ -1014,6 +1034,91 @@ private IEnumerator JumpToNewPageAfterDelay(int pageIndex)
     
     #region ListGiven Event Management
     /// <summary>
+    /// Dialoglar tamamlandığında çağrılır - Pending ListGiven varsa kitabı aç
+    /// </summary>
+    private void OnDialoguesCompleted()
+    {
+        if (entityManager == null || entityManager.CurrentEntity == null)
+        {
+            return;
+        }
+        
+        Debug.Log($"✅ Dialoglar tamamlandı");
+        
+        // Eğer pending ListGiven event varsa, şimdi kitabı aç
+        if (pendingListGivenEventForBook != null)
+        {
+            Debug.Log($"📖 Pending ListGiven event var, kitap açılıyor: {pendingListGivenEventForBook.eventResult}");
+            OpenBookForListGivenEvent(pendingListGivenEventForBook);
+            
+            // Kısa bekleme sonra karakteri temizle ve akışı devam ettir
+            StartCoroutine(ContinueAfterListGiven());
+            
+            pendingListGivenEventForBook = null;
+        }
+    }
+    
+    /// <summary>
+    /// Entity geldiğinde anında ListGiven kontrolü yap ve varsa kabul et (ama kitap açma)
+    /// </summary>
+    private void CheckAndAcceptListGivenImmediately(EntityData entity)
+    {
+        if (dayManager == null || entity == null) return;
+        
+        var gameState = dayManager.GetGameState();
+        var currentEvents = dayManager.CurrentDailyEvents;
+        
+        if (currentEvents == null) return;
+        
+        // Entity'nin EntityName'ini al
+        EntityName entityName = entity.Name != EntityName.Null ? entity.Name : (EntityName)entity.ID;
+        
+        foreach (var dailyEvent in currentEvents)
+        {
+            // ListGiven kontrolü - entityA dolu ve entityB null olmalı
+            if (dailyEvent.conditionType == EventConditionType.ListGiven)
+            {
+                // entityA mevcut entity ile eşleşiyor mu ve entityB null mı?
+                if (dailyEvent.entityA == entityName && dailyEvent.entityB == EntityName.Null)
+                {
+                    // Bu event zaten kabul edilmiş mi kontrol et
+                    bool alreadyAccepted = false;
+                    maxbuttonHide.SetActive(false);
+                    foreach (var acceptedEvent in gameState.acceptedListEvents)
+                    {
+                        if (acceptedEvent.day == dayManager.CurrentDay && 
+                            acceptedEvent.eventResult == dailyEvent.eventResult)
+                        {
+                            alreadyAccepted = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!alreadyAccepted)
+                    {
+                        Debug.Log($"📋 Entity {entityName} için ListGiven eventi bulundu! ANINDA kabul ediliyor...");
+                        
+                        // Reject ve Accept butonlarını TAMAMEN gizle
+                        if (uiManager != null)
+                        {
+                           
+                           
+                        }
+                        
+                        // Eventi hemen kabul et (ama kitap açma)
+                        AcceptListGivenEventWithoutBook(dailyEvent);
+                        
+                        // Pending event olarak sakla (dialogue bitince kitap açılacak)
+                        pendingListGivenEventForBook = dailyEvent;
+                        
+                        return; // Tek seferde bir event
+                    }
+                }
+            }
+        }
+    }
+    
+    /// <summary>
     /// Mevcut entity için ListGiven kontrolü yap (3 saniye gecikme ile)
     /// </summary>
     private IEnumerator CheckListGivenForCurrentEntity(float delaySeconds)
@@ -1103,6 +1208,8 @@ private IEnumerator JumpToNewPageAfterDelay(int pageIndex)
         Debug.Log($"📋 Özel Ending: {listEvent.specialEndingVideo}");
         Debug.Log($"📋 =================================================");
         
+        
+        
         // Otomatik kabul: UI'de Yes/No görünmeyecek, görevi otomatik kabul edip
         // kitabı açacağız ve akışı diyalog ile devam ettireceğiz.
         AcceptListGivenEvent(listEvent);
@@ -1151,6 +1258,14 @@ private IEnumerator JumpToNewPageAfterDelay(int pageIndex)
     private IEnumerator ContinueAfterListGiven()
     {
         yield return new WaitForSeconds(FINAL_DIALOGUE_DURATION);
+        
+        // Butonları tekrar göster
+        if (uiManager != null)
+        {
+            uiManager.HideDecisionButtons(false);
+           
+        }
+        
         SetEntityVisibility(false);
         ShowNextEntity();
     }
@@ -1280,54 +1395,166 @@ private IEnumerator JumpToNewPageAfterDelay(int pageIndex)
     }
     
     /// <summary>
-    /// ListGiven eventini kabul et
+    /// ListGiven eventini kabul et (kitap açmadan)
     /// </summary>
-    public void AcceptListGivenEvent(DailyEvent listEvent)
-{
-    if (dayManager == null || listEvent == null) return;
-    
-    var gameState = dayManager.GetGameState();
-    Debug.Log($"📋 ListGiven event kabul ediliyor...");
-    
-    // AcceptedListEvent oluştur
-    AcceptedListEvent acceptedEvent = new AcceptedListEvent
+    private void AcceptListGivenEventWithoutBook(DailyEvent listEvent)
     {
-        day = dayManager.CurrentDay,
-        eventResult = listEvent.eventResult,
-        listTargetEntity = listEvent.listTargetEntity,
-        specialEndingVideo = listEvent.specialEndingVideo,
-        bookPageName = listEvent.bookPage != null ? listEvent.bookPage.name : null
-    };
-    
-    // Listeyi kopyala
-    if (listEvent.specialList != null)
-    {
-        acceptedEvent.specialList = new System.Collections.Generic.List<EntityName>(listEvent.specialList);
-        // Her kişi için false ile başla (henüz iptal edilmedi)
-        for (int i = 0; i < listEvent.specialList.Count; i++)
+        if (dayManager == null || listEvent == null) return;
+        
+        var gameState = dayManager.GetGameState();
+        Debug.Log($"📋 ListGiven event kabul ediliyor (kitap açılmayacak)...");
+        
+        // AcceptedListEvent oluştur
+        AcceptedListEvent acceptedEvent = new AcceptedListEvent
         {
-            acceptedEvent.listCompleted.Add(false);
+            day = dayManager.CurrentDay,
+            eventResult = listEvent.eventResult,
+            listTargetEntity = listEvent.listTargetEntity,
+            specialEndingVideo = listEvent.specialEndingVideo,
+            bookPageName = listEvent.bookPage != null ? listEvent.bookPage.name : null
+        };
+        
+        // Listeyi kopyala
+        if (listEvent.specialList != null)
+        {
+            acceptedEvent.specialList = new System.Collections.Generic.List<EntityName>(listEvent.specialList);
+            // Her kişi için false ile başla (henüz iptal edilmedi)
+            for (int i = 0; i < listEvent.specialList.Count; i++)
+            {
+                acceptedEvent.listCompleted.Add(false);
+            }
+            
+            Debug.Log($"📋 Kabul edilen liste ({acceptedEvent.specialList.Count} kişi):");
+            for (int i = 0; i < acceptedEvent.specialList.Count; i++)
+            {
+                Debug.Log($"  {i + 1}. {acceptedEvent.specialList[i]} (Durum: Beklemede)");
+            }
         }
         
-        Debug.Log($"📋 Kabul edilen liste ({acceptedEvent.specialList.Count} kişi):");
-        for (int i = 0; i < acceptedEvent.specialList.Count; i++)
+        // GameState'e ekle
+        gameState.acceptedListEvents.Add(acceptedEvent);
+        Debug.Log($"✅ AcceptedListEvent oluşturuldu ve GameState'e eklendi. Toplam kabul edilmiş liste sayısı: {gameState.acceptedListEvents.Count}");
+        
+        // Kaydet
+        SaveGameState();
+        
+        Debug.Log($"✅ ListGiven Event başarıyla kabul edildi ve kaydedildi (kitap henüz açılmadı): {listEvent.eventResult}");
+
+    }
+    
+    /// <summary>
+    /// ListGiven eventi için kitabı aç
+    /// </summary>
+     private void OpenBookForListGivenEvent(DailyEvent listEvent)
+    {
+        if (listEvent == null)
         {
-            Debug.Log($"  {i + 1}. {acceptedEvent.specialList[i]} (Durum: Beklemede)");
+            Debug.LogWarning("⚠️ ListEvent null!");
+            return;
+        }
+        if (bookScript == null)
+        {
+            Debug.LogWarning($"⚠️ BookScript bulunamadı! Sayfa eklenemedi: {listEvent.eventResult}");
+            return;
+        }
+        if (listEvent.bookPage == null)
+        {
+            Debug.LogWarning($"⚠️ ListGiven event '{listEvent.eventResult}' için bookPage GameObject atanmamış!");
+            return;
+        }
+        
+        // Sayfayı ekle ve index'i al
+        int addedPageIndex = bookScript.AddStaticPage(listEvent.bookPage);
+        
+        Debug.Log($"📖 ========== KİTABA SAYFA EKLENDİ ==========");
+        Debug.Log($"📖 Event: {listEvent.eventResult}");
+        Debug.Log($"📖 Sayfa GameObject: {listEvent.bookPage.name}");
+        Debug.Log($"📖 Eklenen sayfa index: {addedPageIndex}");
+        Debug.Log($"📖 Toplam statik sayfa sayısı: {bookScript.GetStaticPages().Count}");
+        Debug.Log($"📖 ==========================================");
+        
+        // Gizli panel varsa kapat
+        if (uiManager != null)
+        {
+            uiManager.HideListGivenPanel();
+        }
+        
+        // Kitabı aç ve yeni eklenen sayfaya git
+        if (addedPageIndex >= 0)
+        {
+            // BookScript GameObject'ini aktif et (eğer kapalıysa)
+            if (!bookScript.gameObject.activeSelf)
+            {
+                bookScript.gameObject.SetActive(true);
+            }
+            
+            // RefreshPageList çağır (dinamik güncellemeler için)
+            bookScript.RefreshPageList();
+            
+            // Son eklenen sayfanın gerçek index'ini al (count - 1)
+            int targetPageIndex = bookScript.GetStaticPages().Count - 1;
+            
+            Debug.Log($"📖 Kitap açılıyor ve son eklenen sayfaya atlanıyor (Index: {targetPageIndex})...");
+            
+            // Yeni sayfaya transition ile geç
+            StartCoroutine(JumpToNewPageAfterDelay(targetPageIndex));
+           
+        }
+        else
+        {
+            Debug.LogWarning($"⚠️ Sayfa eklenemedi veya index geçersiz: {addedPageIndex}");
         }
     }
     
-    // GameState'e ekle
-    gameState.acceptedListEvents.Add(acceptedEvent);
-    Debug.Log($"✅ AcceptedListEvent oluşturuldu ve GameState'e eklendi. Toplam kabul edilmiş liste sayısı: {gameState.acceptedListEvents.Count}");
-    
-    // ÖNCE KAYDET
-    SaveGameState();
-    
-    // SONRA BookScript'e sayfa ekle ve kitabı aç (eğer varsa)
-    AddBookPageForListEvent(listEvent);
-    
-    Debug.Log($"✅ ListGiven Event başarıyla kabul edildi ve kaydedildi: {listEvent.eventResult}");
-}
+    /// <summary>
+    /// ListGiven eventini kabul et (eski metod - uyumluluk için)
+    /// </summary>
+    public void AcceptListGivenEvent(DailyEvent listEvent)
+    {
+        if (dayManager == null || listEvent == null) return;
+        
+        var gameState = dayManager.GetGameState();
+        Debug.Log($"📋 ListGiven event kabul ediliyor...");
+        
+        // AcceptedListEvent oluştur
+        AcceptedListEvent acceptedEvent = new AcceptedListEvent
+        {
+            day = dayManager.CurrentDay,
+            eventResult = listEvent.eventResult,
+            listTargetEntity = listEvent.listTargetEntity,
+            specialEndingVideo = listEvent.specialEndingVideo,
+            bookPageName = listEvent.bookPage != null ? listEvent.bookPage.name : null
+        };
+        
+        // Listeyi kopyala
+        if (listEvent.specialList != null)
+        {
+            acceptedEvent.specialList = new System.Collections.Generic.List<EntityName>(listEvent.specialList);
+            // Her kişi için false ile başla (henüz iptal edilmedi)
+            for (int i = 0; i < listEvent.specialList.Count; i++)
+            {
+                acceptedEvent.listCompleted.Add(false);
+            }
+            
+            Debug.Log($"📋 Kabul edilen liste ({acceptedEvent.specialList.Count} kişi):");
+            for (int i = 0; i < acceptedEvent.specialList.Count; i++)
+            {
+                Debug.Log($"  {i + 1}. {acceptedEvent.specialList[i]} (Durum: Beklemede)");
+            }
+        }
+        
+        // GameState'e ekle
+        gameState.acceptedListEvents.Add(acceptedEvent);
+        Debug.Log($"✅ AcceptedListEvent oluşturuldu ve GameState'e eklendi. Toplam kabul edilmiş liste sayısı: {gameState.acceptedListEvents.Count}");
+        
+        // ÖNCE KAYDET
+        SaveGameState();
+        
+        // SONRA BookScript'e sayfa ekle ve kitabı aç (eğer varsa)
+        AddBookPageForListEvent(listEvent);
+        
+        Debug.Log($"✅ ListGiven Event başarıyla kabul edildi ve kaydedildi: {listEvent.eventResult}");
+    }
     
     /// <summary>
     /// ListGiven eventini reddet

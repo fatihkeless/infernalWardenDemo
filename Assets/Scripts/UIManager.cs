@@ -291,6 +291,29 @@ public class UIManager : MonoBehaviour
     }
     
     /// <summary>
+    /// Accept ve Reject butonlarını tamamen gizle/göster (SetActive kullanarak)
+    /// </summary>
+    public void HideDecisionButtons(bool hide)
+    {
+        if (rejectButton != null)
+        {
+            rejectButton.gameObject.SetActive(!hide);
+        }
+        
+        if (acceptButton != null)
+        {
+            acceptButton.gameObject.SetActive(!hide);
+        }
+        
+        if (waitlistButton != null)
+        {
+            waitlistButton.gameObject.SetActive(!hide);
+        }
+        
+        Debug.Log($"🔘 Decision buttons {(hide ? "gizlendi" : "gösterildi")}");
+    }
+    
+    /// <summary>
     /// Gün UI'sini güncelle
     /// </summary>
     public void UpdateDayUI(int currentDay)

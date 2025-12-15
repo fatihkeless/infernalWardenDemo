@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -18,6 +19,9 @@ public class DialogueManager : MonoBehaviour
     protected string playerName;
     private int currentDialogueIndex = 0;
     private Coroutine sequentialDialogueCoroutine;
+    
+    // Event: Tüm dialoglar bittiğinde tetiklenir
+    public event Action OnDialoguesCompleted;
     
     private void Awake()
     {
@@ -110,6 +114,9 @@ public class DialogueManager : MonoBehaviour
         }
         
         sequentialDialogueCoroutine = null;
+        
+        // Tüm dialoglar bitti, event'i tetikle
+        OnDialoguesCompleted?.Invoke();
     }
     
     /// <summary>
