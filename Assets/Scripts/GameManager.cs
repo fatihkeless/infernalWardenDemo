@@ -389,19 +389,19 @@ private IEnumerator PlayIntroVideoAndWait()
     /// Entity UI'sini güncelle
     /// </summary>
     private void UpdateEntityUI(EntityData entity)
+{
+    if (entity == null || dialogueManager == null || uiManager == null) return;
+    
+    // Dialogue'ları birikimli olarak 3 saniye aralıklarla göster
+    dialogueManager.ShowDialoguesSequentially(uiManager.DialogueText, entity);
+    
+    if (animationManager != null && uiManager.EntityNameText != null)
     {
-        if (entity == null || dialogueManager == null || uiManager == null) return;
-        
-        // Dialogue'ları 3 saniye aralıklarla sırayla göster
-        dialogueManager.ShowDialoguesSequentially(uiManager.DialogueText, entity);
-        
-        if (animationManager != null && uiManager.EntityNameText != null)
-        {
-            animationManager.ShowTextWithTypewriter(
-                uiManager.EntityNameText, 
-                entityManager.GetEntityDisplayName(entity));
-        }
+        animationManager.ShowTextWithTypewriter(
+            uiManager.EntityNameText, 
+            entityManager.GetEntityDisplayName(entity));
     }
+}
     
     /// <summary>
     /// Son dialogue'u göster ve temizle
@@ -821,6 +821,18 @@ private IEnumerator PlayIntroVideoAndWait()
     {
         Debug.LogWarning($"⚠️ ListGiven event '{listEvent.eventResult}' için bookPage GameObject atanmamış!");
         return;
+    }
+
+    string specialListText = "";
+    if (listEvent.specialList != null && listEvent.specialList.Count > 0)
+    {
+        specialListText = $"Special List:\n\n{string.Join("\n", listEvent.specialList)}";
+          Debug.Log(listEvent.bookPage);
+        listEvent.bookPage.GetComponentInChildren<Text>().text = specialListText;
+    }
+    else
+    {
+        specialListText = "No special list available.";
     }
     
     // Sayfayı ekle ve index'i al
@@ -1462,6 +1474,18 @@ private IEnumerator jumpMaxObjectHideDelay(){
             Debug.LogWarning($"⚠️ ListGiven event '{listEvent.eventResult}' için bookPage GameObject atanmamış!");
             return;
         }
+
+         string specialListText = "";
+    if (listEvent.specialList != null && listEvent.specialList.Count > 0)
+    {
+        specialListText = $"Special List:\n\n{string.Join("\n", listEvent.specialList)}";
+        Debug.Log(listEvent.bookPage);
+        listEvent.bookPage.GetComponentInChildren<Text>().text = specialListText;
+    }
+    else
+    {
+        specialListText = "No special list available.";
+    }
         
         // Sayfayı ekle ve index'i al
         int addedPageIndex = bookScript.AddStaticPage(listEvent.bookPage);

@@ -48,6 +48,8 @@ public class EntityData
     [SerializeField] internal List<EntityName> Friends;
     [SerializeField] internal List<EntityName> Enemies;
 
+    [SerializeField] internal List<string> SinRecord = new List<string>();
+
     [SerializeField] internal List<string> Connection = new List<string>();
     [SerializeField] internal List<string> BookInfo = new List<string>();
     [SerializeField] internal List<string> Notes = new List<string>();

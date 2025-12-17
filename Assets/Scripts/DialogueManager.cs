@@ -23,6 +23,9 @@ public class DialogueManager : MonoBehaviour
     // Event: Tüm dialoglar bittiğinde tetiklenir
     public event Action OnDialoguesCompleted;
     
+    // Scroll view referansı
+    private ScrollRect dialogueScrollRect;
+    
     private void Awake()
     {
         if (Instance == null)
@@ -35,6 +38,14 @@ public class DialogueManager : MonoBehaviour
         {
             Destroy(gameObject);
         }
+    }
+    
+    /// <summary>
+    /// Scroll view referansını ayarla
+    /// </summary>
+    public void SetScrollRect(ScrollRect scrollRect)
+    {
+        dialogueScrollRect = scrollRect;
     }
     
     #region Dialogue Display
@@ -50,13 +61,13 @@ public class DialogueManager : MonoBehaviour
         }
         
         string allDialogues = "";
-        int dialogueCount = entity.Dialogue.Count; // Son dialogue hariç
+        int dialogueCount = entity.Dialogue.Count;
         
         for (int i = 0; i < dialogueCount; i++)
         {
             allDialogues += entity.Dialogue[i];
             
-            if (i < dialogueCount)
+            if (i < dialogueCount - 1)
             {
                 allDialogues += "\n";
             }
@@ -67,6 +78,7 @@ public class DialogueManager : MonoBehaviour
     
     /// <summary>
     /// Entity'nin dialogue'larını 3 saniye aralıklarla sırayla göster (son dialogue hariç)
+    /// Dialoglar birikimli olarak gösterilir (öncekiler silinmez)
     /// </summary>
     public void ShowDialoguesSequentially(Text dialogueText, EntityData entity)
     {
@@ -78,12 +90,15 @@ public class DialogueManager : MonoBehaviour
             StopCoroutine(sequentialDialogueCoroutine);
         }
         
+        // Text'i temizle
+        dialogueText.text = "";
+        
         // Yeni sequential dialogue coroutine'ini başlat
         sequentialDialogueCoroutine = StartCoroutine(ShowDialoguesSequentiallyCoroutine(dialogueText, entity));
     }
     
     /// <summary>
-    /// Dialogue'ları sırayla gösteren coroutine
+    /// Dialogue'ları sırayla gösteren coroutine (birikimli)
     /// </summary>
     private IEnumerator ShowDialoguesSequentiallyCoroutine(Text dialogueText, EntityData entity)
     {
@@ -94,17 +109,30 @@ public class DialogueManager : MonoBehaviour
             yield break;
         }
         
-        int dialogueCount = entity.Dialogue.Count; // Son dialogue hariç
+        int dialogueCount = entity.Dialogue.Count;
+        string accumulatedText = ""; // Birikimli text
         
         for (int i = 0; i < dialogueCount; i++)
         {
             string dialogue = ReplacePlayerNameTokens(entity.Dialogue[i]);
             
+            // Önceki dialogları koru, yeni dialogue'u ekle
+           
+            
+            // Şu ana kadarki tüm dialogları göster
+            string currentFullText = accumulatedText + dialogue;
+            
             // Dialogue'u typewriter efekti ile göster
-            ShowDialogue(dialogueText, dialogue);
+            ShowDialogueCumulative(dialogueText, accumulatedText, dialogue);
+            
+            // Birikimli text'i güncelle
+            accumulatedText = currentFullText;
             
             // Typewriter efektinin bitmesini bekle
             yield return StartCoroutine(WaitForTypewriterToComplete(dialogueText));
+            
+            // Scroll'u en alta kaydır
+            ScrollToBottom();
             
             // 3 saniye bekle (son dialog değilse)
             if (i < dialogueCount - 1)
@@ -117,6 +145,105 @@ public class DialogueManager : MonoBehaviour
         
         // Tüm dialoglar bitti, event'i tetikle
         OnDialoguesCompleted?.Invoke();
+    }
+    
+    /// <summary>
+    /// Birikimli dialogue gösterimi - önceki dialogları koruyarak yenisini ekle
+    /// </summary>
+    private void ShowDialogueCumulative(Text dialogueText, string previousText, string newDialogue)
+    {
+        if (dialogueText == null || AnimationManager.Instance == null) return;
+        
+        // Typewriter efekti kapalıysa direkt göster
+        if (!AnimationManager.Instance.useTypewriterEffect)
+        {
+            dialogueText.text = previousText + (string.IsNullOrEmpty(previousText) ? "" : "\n\n") + newDialogue;
+            return;
+        }
+        
+        // Özel birikimli typewriter efekti başlat
+        StartCoroutine(CumulativeTypewriterEffect(dialogueText, previousText, newDialogue));
+    }
+    
+    /// <summary>
+    /// Birikimli typewriter efekti - sadece yeni dialogue'u animate eder
+    /// </summary>
+    private IEnumerator CumulativeTypewriterEffect(Text dialogueText, string previousText, string newDialogue)
+    {
+        if (dialogueText == null || string.IsNullOrEmpty(newDialogue))
+        {
+            yield break;
+        }
+        
+        dialogueText.supportRichText = true;
+        
+        // Önceki metni ayarla
+        string separator = string.IsNullOrEmpty(previousText) ? "" : "\n";
+        
+        string[] words = newDialogue.Split(' ');
+        string displayedNewText = "";
+        
+        for (int i = 0; i < words.Length; i++)
+        {
+            string word = words[i];
+            
+            if (AnimationManager.Instance.useFadeInEffect)
+            {
+                float elapsed = 0f;
+                float fadeDuration = AnimationManager.Instance.wordFadeDuration;
+                
+                while (elapsed < fadeDuration)
+                {
+                    elapsed += Time.deltaTime;
+                    float t = Mathf.Clamp01(elapsed / fadeDuration);
+                    
+                    byte alpha = (byte)(255 * t);
+                    string alphaHex = alpha.ToString("X2");
+                    
+                    Color textColor = dialogueText.color;
+                    string colorHex = ColorUtility.ToHtmlStringRGB(textColor);
+                    
+                    string currentWord = $"<color=#{colorHex}{alphaHex}>{word}</color>";
+                    dialogueText.text = previousText + separator + displayedNewText + (i > 0 ? " " : "") + currentWord;
+                    
+                    // Her frame'de scroll'u güncelle
+                    ScrollToBottom();
+                    
+                    yield return null;
+                }
+                
+                displayedNewText += (i > 0 ? " " : "") + word;
+                dialogueText.text = previousText + separator + displayedNewText;
+                
+                float typewriterSpeed = AnimationManager.Instance.dialogueTypewriterSpeed;
+                if (typewriterSpeed > fadeDuration)
+                {
+                    yield return new WaitForSeconds(typewriterSpeed - fadeDuration);
+                }
+            }
+            else
+            {
+                displayedNewText += (i > 0 ? " " : "") + word;
+                dialogueText.text = previousText + separator + displayedNewText;
+                
+                // Scroll'u güncelle
+                ScrollToBottom();
+                
+                yield return new WaitForSeconds(AnimationManager.Instance.dialogueTypewriterSpeed);
+            }
+        }
+    }
+    
+    /// <summary>
+    /// Scroll view'i en alta kaydır
+    /// </summary>
+    private void ScrollToBottom()
+    {
+        if (dialogueScrollRect != null)
+        {
+            Canvas.ForceUpdateCanvases();
+            dialogueScrollRect.verticalNormalizedPosition = 0f;
+        }
     }
     
     /// <summary>
@@ -137,10 +264,8 @@ public class DialogueManager : MonoBehaviour
         }
         
         // Typewriter coroutine'inin bitmesini bekle
-        while (AnimationManager.Instance.IsTypewriterActive(dialogueText))
-        {
-            yield return null;
-        }
+        // Not: Birikimli typewriter için ekstra kontrol
+        yield return new WaitForSeconds(0.5f); // Minimum bekleme süresi
     }
     
     /// <summary>
@@ -175,7 +300,7 @@ public class DialogueManager : MonoBehaviour
     }
     
     /// <summary>
-    /// Dialogue'u AnimationManager ile göster
+    /// Dialogue'u AnimationManager ile göster (eski method - geriye dönük uyumluluk)
     /// </summary>
     public void ShowDialogue(Text dialogueText, string text)
     {
@@ -249,4 +374,3 @@ public class DialogueManager : MonoBehaviour
     }
     #endregion
 }
-
