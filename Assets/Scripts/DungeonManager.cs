@@ -370,6 +370,9 @@ public class DungeonManager : MonoBehaviour
         CheckDailyEventsForPlacement(dungeonData, entityData, dungeonID);
         uiManager.UpdateTemperatureUI(dungeonDatabase.temperature, 100f);
         SaveDungeonDatabase();
+        
+        // Chaos veya Temperature 100'e ulaştıysa oyunu sonlandır
+        CheckGameOverConditions();
     }
     
     
@@ -577,11 +580,14 @@ public class DungeonManager : MonoBehaviour
 
      private IEnumerator PlayEndingAndForceEnd(VideoClip clip)
     {
+        // Oyun bitti - Kayıt dosyalarını temizle
+        Debug.Log("🗑️ Oyun sonu (DungeonManager) - Kayıt dosyaları temizleniyor...");
+        DeleteAllSaveFiles();
+        
         if (VideoManager.Instance == null)
         {
-            Debug.LogError("❌ VideoManager bulunamadı — direkt olarak EndOfDemo yapılacak.");
-            // Try to end anyway
-            try { UnityEngine.SceneManagement.SceneManager.LoadScene("EndOfDemo"); } catch {}
+            Debug.LogError("❌ VideoManager bulunamadı — direkt olarak MainScene'e dönülüyor.");
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {}
             yield break;
         }
 
@@ -589,13 +595,62 @@ public class DungeonManager : MonoBehaviour
 
         if (!VideoManager.Instance.lastPlayStarted)
         {
-            Debug.LogWarning("Ending video başlamadı — demo sonlandırılıyor (fallback).");
-            try { UnityEngine.SceneManagement.SceneManager.LoadScene("EndOfDemo"); } catch { try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {} }
+            Debug.LogWarning("Ending video başlamadı — MainScene'e dönülüyor (fallback).");
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {}
         }
         else
         {
             SceneManager.LoadScene("MainScene");
-            Debug.Log("Ending video oynatıldı ve bitti — VideoManager.OnVideoFinished yüklenmiş olabilir.");
+            Debug.Log("✅ Ending video oynatıldı ve bitti — MainScene'e dönülüyor.");
+        }
+    }
+    
+    /// <summary>
+    /// Tüm kayıt dosyalarını sil (oyun bitişinde)
+    /// </summary>
+    private void DeleteAllSaveFiles()
+    {
+        try
+        {
+            string saveFolderPath = System.IO.Path.Combine(Application.persistentDataPath, "Saves");
+            
+            if (System.IO.Directory.Exists(saveFolderPath))
+            {
+                // GameState.json
+                string gameStatePath = System.IO.Path.Combine(saveFolderPath, "GameState.json");
+                if (System.IO.File.Exists(gameStatePath))
+                {
+                    System.IO.File.Delete(gameStatePath);
+                    Debug.Log("🗑️ GameState.json silindi");
+                }
+                
+                // DungeonDatabase.json
+                string dungeonDatabasePath = System.IO.Path.Combine(saveFolderPath, "DungeonDatabase.json");
+                if (System.IO.File.Exists(dungeonDatabasePath))
+                {
+                    System.IO.File.Delete(dungeonDatabasePath);
+                    Debug.Log("🗑️ DungeonDatabase.json silindi");
+                }
+                
+                // EntityPool.json
+                string entityPoolPath = System.IO.Path.Combine(saveFolderPath, "EntityPool.json");
+                if (System.IO.File.Exists(entityPoolPath))
+                {
+                    System.IO.File.Delete(entityPoolPath);
+                    Debug.Log("🗑️ EntityPool.json silindi");
+                }
+                
+                // PendingSaveData'yı temizle
+                PendingSaveData.pendingSaveData = null;
+                PendingSaveData.shouldStartNewGame = false;
+                Debug.Log("🗑️ PendingSaveData temizlendi");
+                
+                Debug.Log("✅ Tüm kayıt dosyaları ve pending data temizlendi (DungeonManager)!");
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"❌ Kayıt dosyaları silinirken hata: {e.Message}");
         }
     }
     
@@ -631,6 +686,53 @@ public class DungeonManager : MonoBehaviour
         }
         
         eventEntries.Add(entry);
+    }
+    
+    /// <summary>
+    /// Chaos veya Temperature 100'e ulaştıysa oyunu sonlandır (Chaos Ending)
+    /// </summary>
+    private void CheckGameOverConditions()
+    {
+        if (dungeonDatabase == null) return;
+        
+        bool shouldEndGame = false;
+        string endReason = "";
+        
+        // Temperature kontrolü
+        if (dungeonDatabase.temperature >= 100f)
+        {
+            shouldEndGame = true;
+            endReason = $"Temperature 100'e ulaştı! ({dungeonDatabase.temperature:F1})";
+            Debug.LogError($"🌡️ ========== TEMPERATURE GAME OVER ==========");
+            Debug.LogError($"🌡️ Temperature: {dungeonDatabase.temperature:F1} / 100");
+            Debug.LogError($"🌡️ Oyun sonlandırılıyor - Chaos Ending!");
+            Debug.LogError($"🌡️ ==========================================");
+        }
+        
+        // Chaos kontrolü
+        if (dungeonDatabase.globalChaos >= 100f)
+        {
+            shouldEndGame = true;
+            endReason = $"Chaos 100'e ulaştı! ({dungeonDatabase.globalChaos:F1})";
+            Debug.LogError($"⚡ ========== CHAOS GAME OVER ==========");
+            Debug.LogError($"⚡ Global Chaos: {dungeonDatabase.globalChaos:F1} / 100");
+            Debug.LogError($"⚡ Oyun sonlandırılıyor - Chaos Ending!");
+            Debug.LogError($"⚡ =====================================");
+        }
+        
+        if (shouldEndGame)
+        {
+            // Chaos Ending oynat
+            if (VideoManager.Instance != null && VideoManager.Instance.chaosEndingVideo != null)
+            {
+                Debug.Log($"🎬 Chaos Ending oynatılıyor... Sebep: {endReason}");
+                StartCoroutine(PlayEndingAndForceEnd(VideoManager.Instance.chaosEndingVideo));
+            }
+            else
+            {
+                Debug.LogError("❌ VideoManager veya chaosEndingVideo bulunamadı!");
+            }
+        }
     }
     
     

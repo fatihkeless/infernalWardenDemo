@@ -218,11 +218,14 @@ private IEnumerator PlayIntroVideoAndWait()
 
     private IEnumerator PlayEndingAndForceEnd(VideoClip clip)
     {
+        // Oyun bitti - Kayıt dosyalarını temizle
+        Debug.Log("🗑️ Oyun sonu - Kayıt dosyaları temizleniyor...");
+        DeleteAllSaveFiles();
+        
         if (VideoManager.Instance == null)
         {
-            Debug.LogError("❌ VideoManager bulunamadı — direkt olarak EndOfDemo yapılacak.");
-            // Try to end anyway
-            try { UnityEngine.SceneManagement.SceneManager.LoadScene("EndOfDemo"); } catch {}
+            Debug.LogError("❌ VideoManager bulunamadı — direkt olarak MainScene'e dönülüyor.");
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {}
             yield break;
         }
 
@@ -230,13 +233,62 @@ private IEnumerator PlayIntroVideoAndWait()
 
         if (!VideoManager.Instance.lastPlayStarted)
         {
-            Debug.LogWarning("Ending video başlamadı — demo sonlandırılıyor (fallback).");
-            try { UnityEngine.SceneManagement.SceneManager.LoadScene("EndOfDemo"); } catch { try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {} }
+            Debug.LogWarning("Ending video başlamadı — MainScene'e dönülüyor (fallback).");
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {}
         }
         else
         {
             SceneManager.LoadScene("MainScene");
-            Debug.Log("Ending video oynatıldı ve bitti — VideoManager.OnVideoFinished yüklenmiş olabilir.");
+            Debug.Log("✅ Ending video oynatıldı ve bitti — MainScene'e dönülüyor.");
+        }
+    }
+    
+    /// <summary>
+    /// Tüm kayıt dosyalarını sil (oyun bitişinde)
+    /// </summary>
+    private void DeleteAllSaveFiles()
+    {
+        try
+        {
+            string saveFolderPath = System.IO.Path.Combine(Application.persistentDataPath, "Saves");
+            
+            if (System.IO.Directory.Exists(saveFolderPath))
+            {
+                // GameState.json
+                string gameStatePath = System.IO.Path.Combine(saveFolderPath, "GameState.json");
+                if (System.IO.File.Exists(gameStatePath))
+                {
+                    System.IO.File.Delete(gameStatePath);
+                    Debug.Log("🗑️ GameState.json silindi");
+                }
+                
+                // DungeonDatabase.json
+                string dungeonDatabasePath = System.IO.Path.Combine(saveFolderPath, "DungeonDatabase.json");
+                if (System.IO.File.Exists(dungeonDatabasePath))
+                {
+                    System.IO.File.Delete(dungeonDatabasePath);
+                    Debug.Log("🗑️ DungeonDatabase.json silindi");
+                }
+                
+                // EntityPool.json
+                string entityPoolPath = System.IO.Path.Combine(saveFolderPath, "EntityPool.json");
+                if (System.IO.File.Exists(entityPoolPath))
+                {
+                    System.IO.File.Delete(entityPoolPath);
+                    Debug.Log("🗑️ EntityPool.json silindi");
+                }
+                
+                // PendingSaveData'yı temizle
+                PendingSaveData.pendingSaveData = null;
+                PendingSaveData.shouldStartNewGame = false;
+                Debug.Log("🗑️ PendingSaveData temizlendi");
+                
+                Debug.Log("✅ Tüm kayıt dosyaları ve pending data temizlendi!");
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"❌ Kayıt dosyaları silinirken hata: {e.Message}");
         }
     }
 
@@ -1277,78 +1329,6 @@ private IEnumerator jumpMaxObjectHideDelay(){
         SetEntityVisibility(false);
         ShowNextEntity();
     }
-
-    /// <summary>
-    /// Kale ending koşullarını kontrol eder: kabul edilmiş listedeki tüm kişiler
-    /// dungeon'lara yerleştirilmiş olmalı ve her biri 8 gün (selected 7 gün) olarak kaydedilmiş olmalı.
-    /// Eğer herhangi biri eksik veya yanlış kayıtlıysa, koşul başarısız olur.
-    /// </summary>
-    private bool CheckKaleEndingConditions(AcceptedListEvent acceptedEvent)
-    {
-        if (acceptedEvent == null) return false;
-        if (acceptedEvent.specialList == null || acceptedEvent.specialList.Count < 3) return false;
-        if (DungeonManager.Instance == null || entityManager == null) return false;
-
-        var dm = DungeonManager.Instance;
-
-        // Tüm listedeki kişiler için placement ve duration kontrolü yap
-        foreach (var en in acceptedEvent.specialList)
-        {
-            EntityData ed = entityManager.GetEntityByName(en);
-
-            // Bulunamazsa ID bazlı arama
-            if (ed == null)
-            {
-                int enumValue = (int)en;
-                ed = entityManager.GetEntityByID(enumValue);
-                if (ed == null)
-                {
-                    Debug.Log($"ℹ️ CheckKaleEndingConditions: Entity bulunamadı (name/id): {en} / {enumValue}");
-                    return false;
-                }
-            }
-
-            int entityID = ed.ID;
-            bool placedWithCorrectDuration = false;
-
-            // DungeonManager içindeki tüm dungeon'ları kontrol et
-            foreach (var kvp in dm.dungeonDataDict)
-            {
-                var dData = kvp.Value;
-                if (dData == null || dData.registeredEntityIDs == null) continue;
-
-                if (dData.registeredEntityIDs.Contains(entityID))
-                {
-                    // Süre kontrolü: selectedDurationDays == 7 → remainingDays == 8
-                    var durationRecord = dData.entityDurations != null ? dData.entityDurations.Find(d => d.entityID == entityID) : null;
-                    if (durationRecord == null)
-                    {
-                        Debug.Log($"ℹ️ CheckKaleEndingConditions: Süre kaydı bulunamadı for entity {entityID} in dungeon {dData.dungeonID}");
-                        placedWithCorrectDuration = false;
-                    }
-                    else if (durationRecord.remainingDays == 8)
-                    {
-                        placedWithCorrectDuration = true;
-                    }
-                    else
-                    {
-                        Debug.Log($"ℹ️ CheckKaleEndingConditions: Yanlış süre for entity {entityID} in dungeon {dData.dungeonID} => remainingDays={durationRecord.remainingDays}");
-                        placedWithCorrectDuration = false;
-                    }
-
-                    break;
-                }
-            }
-
-            if (!placedWithCorrectDuration)
-            {
-                return false;
-            }
-        }
-
-        // Tüm kişiler doğru şekilde yerleştirilmiş ve 8 gün olarak kaydedilmiş
-        return true;
-    }
     
     /// <summary>
     /// ListGiven panel'deki Kabul butonuna tıklandığında
@@ -1684,82 +1664,33 @@ private IEnumerator jumpMaxObjectHideDelay(){
                             if (i == 2 && acceptedEvent.specialList.Count > 2)
                             {
                                 Debug.Log($"🎯 ========== 3. KİŞİ İPTAL EDİLDİ ==========");
-                                Debug.Log($"🎯 Kale ending koşulları kontrol ediliyor...");
-                                
-                                bool shouldTrigger = CheckKaleEndingConditions(acceptedEvent);
-                                
-                                Debug.Log($"🎯 Kale ending kontrol sonucu: {shouldTrigger}");
+                                Debug.Log($"🎯 3. kişi iptal edildi: {listEntity}");
+                                Debug.Log($"🎯 Event: {acceptedEvent.eventResult}");
                                 Debug.Log($"🎯 ==========================================");
                                 
-                                if (shouldTrigger)
+                                // HER İKİ DURUMDA DA CHAOS ENDING OYNAT
+                                Debug.Log($"🎬 ========== CHAOS ENDİNG TETİKLENİYOR ==========");
+                                Debug.Log($"🎬 VideoManager: {VideoManager.Instance != null}");
+                                Debug.Log($"🎬 ChaosEndingVideo: {VideoManager.Instance?.chaosEndingVideo != null}");
+                                Debug.Log($"🎬 ================================================");
+
+                                if (VideoManager.Instance == null)
                                 {
-                                    Debug.Log($"🎬 ========== ÖZEL KALE ENDİNG TETİKLENİYOR ==========");
-                                    Debug.Log($"🎬 3. kişi iptal edildi: {listEntity}");
-                                    Debug.Log($"🎬 Ending Video/Name: {acceptedEvent.specialEndingVideo}");
-                                    Debug.Log($"🎬 Event: {acceptedEvent.eventResult}");
-                                    Debug.Log($"🎬 VideoManager: {VideoManager.Instance != null}");
-                                    Debug.Log($"🎬 KalenEndingVideo: {VideoManager.Instance?.kalenEndingVideo != null}");
-                                    Debug.Log($"🎬 ====================================================");
-
-                                    if (VideoManager.Instance == null)
-                                    {
-                                        Debug.LogError("❌ VideoManager bulunamadı - kale ending oynatılamıyor.");
-                                    }
-                                    else if (VideoManager.Instance.kalenEndingVideo == null)
-                                    {
-                                        Debug.LogError("❌ VideoManager.kalenEndingVideo atanmadı!");
-                                    }
-                                    else
-                                    {
-                                        Debug.Log("🎬 Kale ending coroutine başlatılıyor...");
-                                        StartCoroutine(PlayEndingAndForceEnd(VideoManager.Instance.kalenEndingVideo));
-                                    }
-
-                                    acceptedEvent.isCompleted = true;
-                                    SaveGameState();
-                                    return;
+                                    Debug.LogError("❌ VideoManager bulunamadı - ending oynatılamıyor.");
+                                }
+                                else if (VideoManager.Instance.chaosEndingVideo == null)
+                                {
+                                    Debug.LogError("❌ VideoManager.chaosEndingVideo atanmadı!");
                                 }
                                 else
                                 {
-                                    Debug.Log($"🎬 ========== CHAOS ENDİNG TETİKLENİYOR ==========");
-                                    Debug.Log($"🎬 Kale ending koşulları sağlanamadı");
-                                    Debug.Log($"🎬 VideoManager: {VideoManager.Instance != null}");
-                                    Debug.Log($"🎬 SpecialEndingVideo: {acceptedEvent.specialEndingVideo}");
-                                    Debug.Log($"🎬 ChaosEndingVideo: {VideoManager.Instance?.chaosEndingVideo != null}");
-                                    Debug.Log($"🎬 ================================================");
-
-                                    if (VideoManager.Instance == null)
-                                    {
-                                        Debug.LogError("❌ VideoManager bulunamadı - ending oynatılamıyor.");
-                                    }
-                                    else
-                                    {
-                                        if (!string.IsNullOrEmpty(acceptedEvent.specialEndingVideo))
-                                        {
-                                            Debug.Log($"🎬 Özel ending ismi kullanılıyor: {acceptedEvent.specialEndingVideo}");
-                                            VideoClip clip = VideoManager.Instance.GetClipByName(acceptedEvent.specialEndingVideo);
-                                            if (clip != null)
-                                            {
-                                                Debug.Log($"🎬 Özel ending clip bulundu, oynatılıyor...");
-                                                StartCoroutine(PlayEndingAndForceEnd(clip));
-                                            }
-                                            else
-                                            {
-                                                Debug.LogWarning("⚠️ Özel ending clip bulunamadı — chaosEndingVideo oynatılıyor.");
-                                                StartCoroutine(PlayEndingAndForceEnd(VideoManager.Instance.chaosEndingVideo));
-                                            }
-                                        }
-                                        else
-                                        {
-                                            Debug.Log("🎬 Özel ending belirtilmemiş - chaosEndingVideo oynatılıyor.");
-                                            StartCoroutine(PlayEndingAndForceEnd(VideoManager.Instance.chaosEndingVideo));
-                                        }
-                                    }
-
-                                    acceptedEvent.isCompleted = true;
-                                    SaveGameState();
-                                    return;
+                                    Debug.Log("🎬 Chaos ending coroutine başlatılıyor...");
+                                    StartCoroutine(PlayEndingAndForceEnd(VideoManager.Instance.chaosEndingVideo));
                                 }
+
+                                acceptedEvent.isCompleted = true;
+                                SaveGameState();
+                                return;
                             }
                         }
                         else

@@ -140,6 +140,20 @@ public class DayManager : MonoBehaviour
             {
                 OnChaosReportGenerated?.Invoke(chaosReport);
                 UpdateDayEndUI(chaosReport);
+                
+                // Chaos 100'e ulaştıysa oyunu sonlandır (gün sonu kontrolü)
+                if (chaosReport.chaosValue >= 100f)
+                {
+                    Debug.LogError($"⚡ ========== GÜN SONU CHAOS KONTROLÜ ==========");
+                    Debug.LogError($"⚡ Chaos: {chaosReport.chaosValue:F1} / 100");
+                    Debug.LogError($"⚡ Oyun sonlandırılıyor - Chaos Ending!");
+                    Debug.LogError($"⚡ ==========================================");
+                    
+                    if (VideoManager.Instance != null && VideoManager.Instance.chaosEndingVideo != null)
+                    {
+                        GameManager.Instance.StartCoroutine(PlayChaosEnding());
+                    }
+                }
             }
             
             isDayComplete = true;
@@ -148,6 +162,79 @@ public class DayManager : MonoBehaviour
         finally
         {
             isEndingDay = false;
+        }
+    }
+    
+    /// <summary>
+    /// Chaos Ending oynat (gün sonu için)
+    /// </summary>
+    private IEnumerator PlayChaosEnding()
+    {
+        // Oyun bitti - Kayıt dosyalarını temizle
+        Debug.Log("🗑️ Oyun sonu (DayManager) - Kayıt dosyaları temizleniyor...");
+        DeleteAllSaveFiles();
+        
+        yield return GameManager.Instance.StartCoroutine(
+            VideoManager.Instance.PlayAndWait(VideoManager.Instance.chaosEndingVideo, 8f));
+        
+        if (!VideoManager.Instance.lastPlayStarted)
+        {
+            Debug.LogWarning("Chaos ending video başlamadı — MainScene'e dönülüyor.");
+            try { UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene"); } catch {}
+        }
+        else
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene");
+            Debug.Log("✅ Chaos Ending oynatıldı ve bitti — MainScene'e dönülüyor.");
+        }
+    }
+    
+    /// <summary>
+    /// Tüm kayıt dosyalarını sil (oyun bitişinde)
+    /// </summary>
+    private void DeleteAllSaveFiles()
+    {
+        try
+        {
+            string saveFolderPath = System.IO.Path.Combine(Application.persistentDataPath, "Saves");
+            
+            if (System.IO.Directory.Exists(saveFolderPath))
+            {
+                // GameState.json
+                string gameStatePath = System.IO.Path.Combine(saveFolderPath, "GameState.json");
+                if (System.IO.File.Exists(gameStatePath))
+                {
+                    System.IO.File.Delete(gameStatePath);
+                    Debug.Log("🗑️ GameState.json silindi");
+                }
+                
+                // DungeonDatabase.json
+                string dungeonDatabasePath = System.IO.Path.Combine(saveFolderPath, "DungeonDatabase.json");
+                if (System.IO.File.Exists(dungeonDatabasePath))
+                {
+                    System.IO.File.Delete(dungeonDatabasePath);
+                    Debug.Log("🗑️ DungeonDatabase.json silindi");
+                }
+                
+                // EntityPool.json
+                string entityPoolPath = System.IO.Path.Combine(saveFolderPath, "EntityPool.json");
+                if (System.IO.File.Exists(entityPoolPath))
+                {
+                    System.IO.File.Delete(entityPoolPath);
+                    Debug.Log("🗑️ EntityPool.json silindi");
+                }
+                
+                // PendingSaveData'yı temizle
+                PendingSaveData.pendingSaveData = null;
+                PendingSaveData.shouldStartNewGame = false;
+                Debug.Log("🗑️ PendingSaveData temizlendi");
+                
+                Debug.Log("✅ Tüm kayıt dosyaları ve pending data temizlendi (DayManager)!");
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"❌ Kayıt dosyaları silinirken hata: {e.Message}");
         }
     }
     
