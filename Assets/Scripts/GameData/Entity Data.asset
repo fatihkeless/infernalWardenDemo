@@ -16,54 +16,52 @@ MonoBehaviour:
   - ID: 0
     Image: {fileID: 21300000, guid: 92f0f885c65e74c579363af1d2e43087, type: 3}
     Name: 0
-    dungeonDurationDays: 1
+    dungeonDurationDays: 7
     Gender: 1
     BestZone: 05000000
-    AcceptableZones: 0400000003000000
-    ForbiddenZones: 01000000
-    Friends: 0d000000
-    Enemies: 0f00000010000000
+    AcceptableZones: 04000000030000000100000002000000
+    ForbiddenZones: 00000000
+    Friends: 
+    Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - "\u2026So you are the one who commands this place. Your presence is loud\u2026
-      louder than these walls, louder than the others hiding in their pits."
-    - "I feel Tenebris calling. \u0130t is a place shaped from real darkness, not
-      the thin shadows around your feet.  Beware the bright rooms, [PlayerName].
-      Aurum\u2019s golden pulse breaks beings like me. And the fire chambers\u2026
-      Ashpit, Ashvault\u2026 they would peel me apart grain by grain."
-    - "So this is where you decide to put me\u2026 Your choice reveals more about
-      you than you think."
-    PlacedSuccess: 
-    NotPlaced: 
+    - They blame me for the silent city... for the endless winter I gifted them.
+      They do not understand true art.
+    - Now, tell me, where does an artist like me rest? Your light is so harsh, [PlayerName].
+      I prefer a place where the shadows are deep enough to think.
+    PlacedSuccess: "So this is where you decide to put me\u2026 Your choice reveals
+      more about you than you think."
+    NotPlaced: So you understand your place after all. A wise decision.
   - ID: 1
     Image: {fileID: 21300000, guid: de8030bae6ec24bd5a54ee84b276841d, type: 3}
     Name: 1
     dungeonDurationDays: 1
     Gender: 0
-    BestZone: 
-    AcceptableZones: 
-    ForbiddenZones: 
+    BestZone: 05000000
+    AcceptableZones: 00000000020000000300000004000000
+    ForbiddenZones: 01000000
     Friends: 
     Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - I need a home. or a grave...
-    - Where will you place a creature like me?
-    - Here? Interesting choice.
-    PlacedSuccess: 
-    NotPlaced: 
+    - I changed my form in the wrong place, at the wrong time. It was an accident.
+      I just wanted to fit in, but I scared them.
+    - Now... I am ashamed of my form. Please, put me somewhere dark, where no one
+      can see me until I feel like myself again.
+    PlacedSuccess: So this is my new shape for a while. I will... adapt.
+    NotPlaced: So you have no place for me... I am to remain... this? Alone?
   - ID: 2
     Image: {fileID: 21300000, guid: c5561f6a962ee42118c908a0d38984a8, type: 3}
     Name: 2
     dungeonDurationDays: 1
     Gender: 3
-    BestZone: 
-    AcceptableZones: 
-    ForbiddenZones: 
+    BestZone: 01000000
+    AcceptableZones: 00000000020000000300000005000000
+    ForbiddenZones: 04000000
     Friends: 
     Enemies: 
     Connection:
@@ -71,33 +69,34 @@ MonoBehaviour:
     BookInfo: []
     Notes: []
     Dialogue:
-    - They call me Killer frost. But you can also call me Kal'en
-    - They call me Killer frost. But you can also call me Kal'en
-    - They call me Killer frost. But you can also call me Kal'en
-    PlacedSuccess: 
-    NotPlaced: 
+    - I trade things. Dangerous things. Someone talked. Now I'm here.
+    - A cell is just an office, [PlayerName]. Put me where the deals are made, where
+      wealth flows. I need to be close to my clients.
+    PlacedSuccess: A cell is a cell. Just another business address.
+    NotPlaced: My client will be pleased. This is good for business, [PlayerName].
+      Very good.
   - ID: 3
     Image: {fileID: 21300000, guid: 8fb957d19eefd4cad8c6de22d1013be0, type: 3}
     Name: 3
-    dungeonDurationDays: 1
+    dungeonDurationDays: 3
     Gender: 1
-    BestZone: 05000000
-    AcceptableZones: 040000000300000002000000
-    ForbiddenZones: 0100000000000000
-    Friends: 0e000000
-    Enemies: 10000000
+    BestZone: 04000000
+    AcceptableZones: 00000000020000000300000005000000
+    ForbiddenZones: 01000000
+    Friends: 
+    Enemies: 
     Connection:
     - he is the warden like sheriff. he will control you
     BookInfo: []
     Notes: []
     Dialogue:
-    - "\"So this is your prison\u2026 strange, shifting, full of echoes. Some halls
-      feel calm like Hush, Tenebris. But your walls cannot hold me for long, unless
-      you understand where to place me.\""
-    - "\"I do not\u2026 blame you, [Player Name]. You are still learning.\""
-    - "I always hear you\u2026 even when you don\u2019t speak."
-    PlacedSuccess: 
-    NotPlaced: 
+    - I only showed them a vision of their future. It was not my fault they chose
+      to burn their own city down to prevent it. They lacked foresight.
+    - The constant noise in this place... it clouds my vision. Only in absolute silence
+      can one truly see what is to come.
+    PlacedSuccess: "I always hear you\u2026 even when you don\u2019t speak."
+    NotPlaced: A predictable choice, [PlayerName]. You see only the path laid before
+      you.
   - ID: 4
     Image: {fileID: 21300000, guid: ec46cf352580b405ea73d1861649e44b, type: 3}
     Name: 5
@@ -116,137 +115,147 @@ MonoBehaviour:
       siblings, guardians \u2014 all melt into light and vanish.  He tried to follow
       them into the rebirth pool, but nothing happened.\""
     Dialogue:
-    - They call me Killer frost. But you can also call me Kal'en
-    - Winter is not coming.... Yet
+    - They call me Killer Frost, but you will call me Kal'en. I am not here to be
+      judged like the others. I am here with a proposal... a test, to see if you
+      are a true instrument of order, or just the current occupant of this chair.
     - I can respect that.
     PlacedSuccess: 
     NotPlaced: 
   - ID: 5
     Image: {fileID: 21300000, guid: 3169ab110b40d491ab89878b5680e071, type: 3}
     Name: 6
-    dungeonDurationDays: 1
+    dungeonDurationDays: 3
     Gender: 1
-    BestZone: 
-    AcceptableZones: 
-    ForbiddenZones: 
+    BestZone: 05000000
+    AcceptableZones: 00000000020000000300000004000000
+    ForbiddenZones: 01000000
     Friends: 
     Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - They told me to here is the best place i can live
-    - I have too many enemies. Just give me home.
-    - "Here, though\u2026 I can remain solid."
-    PlacedSuccess: 
-    NotPlaced: 
+    - I made a promise I could not keep. Now, an entire clan wants my head. I have
+      too many enemies.
+    - Please, [PlayerName], you must help me. The light makes me a target. I need
+      a place of absolute darkness to survive.
+    PlacedSuccess: "Here, though\u2026 I can remain solid. Thank you."
+    NotPlaced: No! You can't! Out there... they'll find me! What have you done?
   - ID: 6
     Image: {fileID: 21300000, guid: 860a893819fff455b8314930ee235ff7, type: 3}
     Name: 7
-    dungeonDurationDays: 1
+    dungeonDurationDays: 7
     Gender: 2
-    BestZone: 05000000
-    AcceptableZones: 
-    ForbiddenZones: 000000000300000002000000
+    BestZone: 03000000
+    AcceptableZones: 00000000010000000400000005000000
+    ForbiddenZones: 02000000
     Friends: 
     Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - "\"Oh, [PlayerName]\u2026 relax. I only unmade one corridor on my way here.
-      It wasn\u2019t important.\""
-    - "\"If I suddenly disappear, don\u2019t panic. It means I remembered I shouldn\u2019t
-      exist.\u201D\""
-    - "\"I don\u2019t bite, by the way. I subtract.\""
-    PlacedSuccess: 
-    NotPlaced: 
+    - Erasing things is much cleaner than destroying them. I simply... un-wrote a
+      few laws of physics. They were very upset about it.
+    - But these walls are so restrictive. My power needs space to grow, like a great
+      tree in an ancient forest.
+    PlacedSuccess: "I don\u2019t bite, by the way. I subtract."
+    NotPlaced: You choose not to define my place. In doing so, you have un-written
+      your own safety.
   - ID: 7
     Image: {fileID: 21300000, guid: 178262e63c69b4b6cb1cca580dfa6ea1, type: 3}
     Name: 8
-    dungeonDurationDays: 1
+    dungeonDurationDays: 3
     Gender: 1
-    BestZone: 0300000000000000
-    AcceptableZones: 04000000
-    ForbiddenZones: 050000000100000002000000
-    Friends: 
+    BestZone: 04000000
+    AcceptableZones: 00000000020000000300000005000000
+    ForbiddenZones: 01000000
+    Friends: 0c000000
     Enemies: 
     Connection:
     - Loves Rhelia
     BookInfo: []
     Notes: []
     Dialogue:
-    - '"So now you know me, [PlayerName]. I work with what endures. "'
-    - Is Rhelia around? She is the only one I can tolerate.
-    - "Choose my place carefully\u2026 or I may begin carving from the wrong material."
-    PlacedSuccess: 
-    NotPlaced: 
+    - I needed a specific type of spirit for my work. The rules for summoning are
+      so... restrictive. An artist cannot be bound by petty laws.
+    - But the whispers of other souls here interfere with my art. It requires a tomb-like
+      quiet to hear the stone. Btw, Is Rhelia here?
+    PlacedSuccess: A new workshop. The walls themselves have stories to carve.
+    NotPlaced: You send me back to my work unfinished? A poor choice. The spirits
+      will not be pleased.
   - ID: 8
     Image: {fileID: 21300000, guid: 666996785eb184412be9e5fe3b68b91d, type: 3}
     Name: 9
     dungeonDurationDays: 1
     Gender: 1
-    BestZone: 01000000
-    AcceptableZones: 04000000
-    ForbiddenZones: 0500000003000000
-    Friends: 0f000000
-    Enemies: 0c000000070000001100000000000000
-    Connection: []
-    BookInfo: []
-    Notes: []
-    Dialogue:
-    - '"So now you know me, [PlayerName]. I work with what endures. "'
-    - Is Rhelia around? She is the only one I can tolerate.
-    - "Choose my place carefully\u2026 or I may begin carving from the wrong material."
-    PlacedSuccess: rejected
-    NotPlaced: rejected
-  - ID: 9
-    Image: {fileID: 21300000, guid: 24cce00bb18824c6ca8788cd5120b976, type: 3}
-    Name: 10
-    dungeonDurationDays: 1
-    Gender: 2
-    BestZone: 0100000005000000
-    AcceptableZones: 04000000
-    ForbiddenZones: 000000000300000002000000
+    BestZone: 03000000
+    AcceptableZones: 00000000010000000400000005000000
+    ForbiddenZones: 02000000
     Friends: 
     Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - Hey [PlayerName]
-    - where will you place a being who does not stand in one world at a time?
-    - Manifesting ? [PlayerName]
-    PlacedSuccess: places
-    NotPlaced: bot placed
-  - ID: 10
-    Image: {fileID: 21300000, guid: 52111b03a66b4473c8474daf12fb6204, type: 3}
-    Name: 11
+    - A little fear here, a little despair there... they are such wonderful snacks.
+      Mortals have so much to spare.
+    - Stone and metal feel so dead, though. I am drawn to ancient places, where old
+      trees and forgotten ruins tell their stories.
+    PlacedSuccess: "Ahhh\u2026 you place me here. The air is thick with old memories
+      to taste."
+    NotPlaced: Free to drift again... so many delicious fears out there. Thank you,
+      little [PlayerName].
+  - ID: 9
+    Image: {fileID: 21300000, guid: 24cce00bb18824c6ca8788cd5120b976, type: 3}
+    Name: 10
     dungeonDurationDays: 1
     Gender: 2
-    BestZone: 0000000002000000
-    AcceptableZones: 0500000003000000
-    ForbiddenZones: 
-    Friends: 00000000
-    Enemies: 12000000
+    BestZone: 01000000
+    AcceptableZones: 00000000020000000300000005000000
+    ForbiddenZones: 04000000
+    Friends: 
+    Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - Ashpit, Veles, Tenebris I know this place very well....
-    - '"where will you throw me? Choose well. Do not foget fire can serve, or fire
-      can escape."'
-    - I can survive there, but only for a short time.
-    PlacedSuccess: 
-    NotPlaced: 
+    - where will you place a being who does not stand in one world at a time?
+    - Your prisons are so drab, though. I belong somewhere with a bit of ambition,
+      with golden walls and greedy hearts. That's where the real action is.
+    PlacedSuccess: Here? Interesting choice. I wonder what fun little windows I can
+      open from this room.
+    NotPlaced: No room at the inn? Fine by me! There are so many more interesting
+      doors to open out there.
+  - ID: 10
+    Image: {fileID: 21300000, guid: 52111b03a66b4473c8474daf12fb6204, type: 3}
+    Name: 11
+    dungeonDurationDays: 7
+    Gender: 2
+    BestZone: 00000000
+    AcceptableZones: 01000000020000000300000005000000
+    ForbiddenZones: 04000000
+    Friends: 
+    Enemies: 
+    Connection: []
+    BookInfo: []
+    Notes: []
+    Dialogue:
+    - The lesser fire spirits were weak. They needed a will to guide them. My will.
+      Now I am punished for giving them purpose.
+    - But this place is freezing. A spirit of fire cannot thrive in the cold. I need
+      a hearth, or at least some embers to feel at home.
+    PlacedSuccess: I can survive there, but only for a short time.
+    NotPlaced: You let the fire go free? Fool. The world will burn, and I will thank
+      you for the kindling.
   - ID: 11
     Image: {fileID: 21300000, guid: d2eccba71a519473cad1a4e72c56a11f, type: 3}
     Name: 12
-    dungeonDurationDays: 1
+    dungeonDurationDays: 7
     Gender: 0
-    BestZone: 03000000
-    AcceptableZones: 04000000
-    ForbiddenZones: 05000000000000000200000001000000
+    BestZone: 01000000
+    AcceptableZones: 0000000002000000040000000300000005000000
+    ForbiddenZones: 
     Friends: 08000000
     Enemies: 
     Connection:
@@ -254,79 +263,84 @@ MonoBehaviour:
     BookInfo: []
     Notes: []
     Dialogue:
-    - "Ah\u2026 you have Moric somewhere in this place, don\u2019t you?"
     - "\"Most creatures fear bone and rot being close together\u2026 but we have
       known each other longer than these halls have had names.\""
-    - '"Treat him well. He is one of the few things in existence I would not consume."'
-    PlacedSuccess: 
-    NotPlaced: 
+    - And this place... it's like a vault of priceless treasures. I do so love a
+      good collection. I want to stay with Moric.
+    PlacedSuccess: Treat him well, [PlayerName]. He is one of the few things in existence
+      I would not consume.
+    NotPlaced: You would let a collector wander free? I promise I'll find a special
+      place for your soul when the time comes.
   - ID: 12
     Image: {fileID: 21300000, guid: d44747cf0fd264d40bdc4649319a53da, type: 3}
     Name: 13
     dungeonDurationDays: 1
     Gender: 2
-    BestZone: 01000000
-    AcceptableZones: 050000000400000003000000
-    ForbiddenZones: 0200000000000000
-    Friends: 03000000
-    Enemies: 12000000
+    BestZone: 04000000
+    AcceptableZones: 00000000010000000200000005000000
+    ForbiddenZones: 03000000
+    Friends: 
+    Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - I hate Tenebris, Veles [PlayerName]
-    - "But Hush\u2026 Hush is perfect."
-    - You made a careful choice, [PlayerName]
-    PlacedSuccess: You made a careful choice, [PlayerName]
-    NotPlaced: You made a careful choice, [PlayerName]
+    - It was just a small curse, really. I made a rival's hair fall out before a
+      grand ball. Such a fuss over so little.
+    - Now, [PlayerName], this place is so wild and chaotic. A lady needs a place
+      of calm and absolute quiet to think, don't you agree?
+    PlacedSuccess: You made a careful choice, [PlayerName]. Let's hope it was the
+      right one... for both of us.
+    NotPlaced: Oh? Letting me go? How sweet. I'll be sure to send you a... gift.
   - ID: 13
     Image: {fileID: 21300000, guid: 2f1ebd342fc144e389da0f1225725d49, type: 3}
     Name: 14
-    dungeonDurationDays: 1
+    dungeonDurationDays: 3
     Gender: 1
-    BestZone: 00000000
-    AcceptableZones: 040000000300000002000000
-    ForbiddenZones: 0100000005000000
+    BestZone: 01000000
+    AcceptableZones: 00000000020000000400000005000000
+    ForbiddenZones: 03000000
     Friends: 
-    Enemies: 0d000000
+    Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - Your prison smells of ash, rot, gold, and shadow.
-    - "\"The gold hum shatters my focus. And Ashvault\u2026 that place is not for
-      bone. It melts warriors into nothing.\""
-    PlacedSuccess: 
-    NotPlaced: 
+    - A pact is a chain. I simply broke mine when my 'partner' proved unworthy. They
+      call that a crime. I call it cutting dead weight.
+    - Now, let's talk business. Everything has a cost, [PlayerName]. Even your judgment.
+      I wonder what my placement is worth.
+    PlacedSuccess: Thank you
+    NotPlaced: An interesting move. I will remember this.
   - ID: 14
     Image: {fileID: 21300000, guid: bb3d8839c26664b46bc4205e3b173f2d, type: 3}
     Name: 15
-    dungeonDurationDays: 1
+    dungeonDurationDays: 3
     Gender: 1
     BestZone: 02000000
-    AcceptableZones: 000000000400000003000000
-    ForbiddenZones: 0500000001000000
-    Friends: 0e000000
-    Enemies: 000000000d000000
+    AcceptableZones: 00000000010000000300000004000000
+    ForbiddenZones: 05000000
+    Friends: 
+    Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - "\"I am Varkhan \u2014 heart of collapsed mountains, breath of ancient fire.
-      Your prison trembles under my weight\u2026 it knows what I am made of.\""
-    - "\"this is your first trial. Can you place a living volcano\u2026 without letting
-      it erupt?\""
-    - "\"You avoided mistakes. For now\u2026 I stay contained.\""
-    PlacedSuccess: 
-    NotPlaced: 
+    - I took one step onto the mortal plane, and a mountain range collapsed. Is it
+      my fault their world is so fragile?
+    - Your typical cell will crumble before such power. Find me your strongest room,
+      a true vault, if you hope to hold me.
+    PlacedSuccess: "You avoided a mistake. For now\u2026 I stay contained."
+    NotPlaced: You lack the courage to even try to contain me. I will not forget
+      this weakness.
   - ID: 15
     Image: {fileID: 21300000, guid: 82df36e645b2a42689ad1222df05387a, type: 3}
     Name: 16
-    dungeonDurationDays: 1
+    dungeonDurationDays: 7
     Gender: 2
-    BestZone: 
-    AcceptableZones: 
-    ForbiddenZones: 
+    BestZone: 00000000
+    AcceptableZones: 01000000020000000300000005000000
+    ForbiddenZones: 04000000
     Friends: 
     Enemies: 
     Connection: []
@@ -334,36 +348,40 @@ MonoBehaviour:
     - Needs to be placed in 2 gate dungeons
     Notes: []
     Dialogue:
-    - Yes. Two perspectives. One frame.
-    - You may address us as Veraxil
-    - "\"This location\u2026 acceptable.\""
-    PlacedSuccess: 
-    NotPlaced: 
+    - We were once two. One had a will, the other had power. Now, we are one will,
+      one power. They call this a crime of domination. We call it... unity.
+    - Such unity is forged in heat. We need a place that burns, a crucible to temper
+      our combined will.
+    PlacedSuccess: "This location\u2026 acceptable."
+    NotPlaced: Unacceptable. Our unity requires a foundation. You have provided only
+      chaos.
   - ID: 16
     Image: {fileID: 21300000, guid: 84794da16d83c42d0aba154733c939fe, type: 3}
     Name: 17
     dungeonDurationDays: 1
     Gender: 0
-    BestZone: 01000000
-    AcceptableZones: 04000000
-    ForbiddenZones: 05000000000000000300000002000000
+    BestZone: 
+    AcceptableZones: 000000000100000002000000030000000400000005000000
+    ForbiddenZones: 
     Friends: 
     Enemies: 
     Connection: []
     BookInfo: []
     Notes: []
     Dialogue:
-    - "I came here to kill Khor\u2019Vak"
-    - Put me the place where he lives
-    - "\"it isn\u2019t your prison. It\u2019s me deciding what song you deserve.\""
-    PlacedSuccess: 
-    NotPlaced: 
+    - My 'crime'? Hunting a traitor. He broke an oath to my family. Your law calls
+      it murder. I call it justice.
+    - So don't talk to me about conditions. I care only about the location. Put me
+      exactly where you put Khor'Vak.
+    PlacedSuccess: This is not your judgment. It is simply a pause in my hunt.
+    NotPlaced: You deny me my justice? You are not a Warden. You are an obstacle.
+      And I remove obstacles.
   - ID: 17
-    Image: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+    Image: {fileID: 21300000, guid: 0ed48f0be29f32f4fbd9bf38fa294561, type: 3}
     Name: 19
-    dungeonDurationDays: 1
+    dungeonDurationDays: 7
     Gender: 3
-    BestZone: 
+    BestZone: 0400000001000000020000000300000005000000
     AcceptableZones: 
     ForbiddenZones: 
     Friends: 
@@ -371,6 +389,11 @@ MonoBehaviour:
     Connection: []
     BookInfo: []
     Notes: []
-    Dialogue: []
-    PlacedSuccess: 
-    NotPlaced: 
+    Dialogue:
+    - The world had rules before this one. I was asleep when they changed. When I
+      awoke, my very presence began to unravel their fragile reality. They call this
+      a crime. I call it... a reminder of what came before.
+    - Your stone walls are new. They feel... temporary. Send me somewhere the earth
+      itself is old. Somewhere the trees and roots might remember a time before Wardens.
+    PlacedSuccess: This place is young. It does not yet know how to hold true antiquity.
+    NotPlaced: This prison was too new for me anyway. It would have crumbled.

@@ -25,6 +25,7 @@ public class DungeonManager : MonoBehaviour
     protected internal readonly HashSet<string> triggeredDailyEventKeys = new HashSet<string>();
     protected internal int lastEventCheckDay = -1;
     protected internal const string SAVE_FILE_PATH = "DungeonDatabase.json";
+    [SerializeField] protected internal DailyRout _dailyRout;
 
     internal UIManager uiManager
     {
@@ -180,7 +181,7 @@ public class DungeonManager : MonoBehaviour
         InitializeDungeons();
         LogDungeonStatus();
 
-        uiManager.UpdateChaosUI(dungeonDatabase.temperature , 100f);
+        uiManager.UpdateTemperatureUI(dungeonDatabase.temperature, 100f);
     }
 
     // Update is called once per frame
@@ -328,18 +329,18 @@ public class DungeonManager : MonoBehaviour
         
         // Doğru/yanlış gün kontrolü ve temperature güncelleme
         int correctDuration = entityData.dungeonDurationDays;
-        bool isCorrectDuration = (selectedDurationDays == correctDuration);
+        bool isCorrectDuration = (selectedDurationDays  == correctDuration);
         
         float temperatureChange = 0f;
         if (isCorrectDuration)
         {
-            temperatureChange = -2f; // Doğru gün seçildiyse -2
-            Debug.Log($"✅ Doğru süre seçildi! Temperature: -2");
+            temperatureChange = _dailyRout.correctTemperatureChange; // Doğru gün seçildiyse -2
+            Debug.Log($"✅ Doğru süre seçildi! Temperature:" +  _dailyRout.correctTemperatureChange);
         }
         else
         {
-            temperatureChange = 7f; // Yanlış gün seçildiyse +7
-            Debug.Log($"❌ Yanlış süre seçildi! Doğru süre: {correctDuration}, Seçilen: {selectedDurationDays}. Temperature: +7");
+            temperatureChange = _dailyRout.incorrectTemperatureChange; // Yanlış gün seçildiyse +7
+            Debug.Log($"❌ Yanlış süre seçildi! Doğru süre: {correctDuration}, Seçilen: {selectedDurationDays}. Temperature: " + _dailyRout.incorrectTemperatureChange);
         }
         
         dungeonDatabase.temperature += temperatureChange;
@@ -367,7 +368,7 @@ public class DungeonManager : MonoBehaviour
         dungeonDatabase.lastPlacement = new LastPlacementRecord(dungeonID, entityData.ID, chaosChange, chaosReason);
 
         CheckDailyEventsForPlacement(dungeonData, entityData, dungeonID);
-        uiManager.UpdateChaosUI(dungeonDatabase.temperature , 100f);
+        uiManager.UpdateTemperatureUI(dungeonDatabase.temperature, 100f);
         SaveDungeonDatabase();
     }
     
@@ -404,20 +405,21 @@ public class DungeonManager : MonoBehaviour
         string baseReason;
         if (isBestZone)
         {
-            chaosDelta -= 1f;
+            chaosDelta += _dailyRout.isBestZoneChaos; // -1
             baseReason = "Best zone";
-            AppendEventEntry(ref eventEntries, $"[Zone Bonus] {entityDisplayName} → {locationDisplayName} (Best Zone, -1 Chaos)");
+            AppendEventEntry(ref eventEntries, $"[Zone Bonus] {entityDisplayName} → {locationDisplayName} (Best Zone, {_dailyRout.isBestZoneChaos:F1} Chaos)");
         }
         else if (isAcceptableZone)
         {
+            chaosDelta += _dailyRout.isAcceptableZoneChaos; // -1
             baseReason = "Acceptable zone";
-            AppendEventEntry(ref eventEntries, $"[Zone Neutral] {entityDisplayName} → {locationDisplayName} (Acceptable, ±0)");
+            AppendEventEntry(ref eventEntries, $"[Zone Neutral] {entityDisplayName} → {locationDisplayName} (Acceptable, {_dailyRout.isAcceptableZoneChaos:F1} Chaos)");
         }
         else if (isForbiddenZone)
         {
-            chaosDelta += 1f;
+            chaosDelta += _dailyRout.isForbiddenZoneChaos;
             baseReason = "Forbidden zone";
-            AppendEventEntry(ref eventEntries, $"[Zone Penalty] {entityDisplayName} → {locationDisplayName} (Forbidden, +1 Chaos)");
+            AppendEventEntry(ref eventEntries, $"[Zone Penalty] {entityDisplayName} → {locationDisplayName} (Forbidden, {_dailyRout.isForbiddenZoneChaos:F1} Chaos)");
         }
         else
         {
@@ -467,7 +469,7 @@ public class DungeonManager : MonoBehaviour
             
             if (hasEnemyInside)
             {
-                chaosDelta += 2f;
+                chaosDelta += _dailyRout.hasEnemyInsideChaos; // +2
                 modifiers.Add("Enemy nearby +2");
                 string enemyName = GetEntityDisplayName(enemyEntityData);
                 AppendEventEntry(
@@ -476,7 +478,7 @@ public class DungeonManager : MonoBehaviour
             }
             else if (hasFriendInside)
             {
-                chaosDelta += 1f;
+                chaosDelta += _dailyRout.hasFriendInsideChaos; // +1
                 modifiers.Add("Friend nearby +1");
                 string friendName = GetEntityDisplayName(friendEntityData);
                 AppendEventEntry(

@@ -208,12 +208,12 @@ public class DayManager : MonoBehaviour
         
         UIManager.Instance.UpdateDayEndInfo(builder.ToString());
         
-        // Chaos UI'yi güncelle
-        if (UIManager.Instance.ChaosFillImage != null && AnimationManager.Instance != null)
+        // Chaos UI'yi güncelle (AverageStabilityFill - End of Day'de gösterilir)
+        if (UIManager.Instance.AverageStabilityFill != null && AnimationManager.Instance != null)
         {
             float normalized = Mathf.Clamp01(report.chaosValue / 100f);
-            UIManager.Instance.ChaosFillImage.gameObject.SetActive(true);
-            AnimationManager.Instance.AnimateChaosFill(UIManager.Instance.ChaosFillImage, normalized);
+            UIManager.Instance.AverageStabilityFill.gameObject.SetActive(true);
+            AnimationManager.Instance.AnimateChaosFill(UIManager.Instance.AverageStabilityFill, normalized);
         }
         
         UIManager.Instance.UpdateChaosUI(report.chaosValue);

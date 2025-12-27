@@ -713,7 +713,7 @@ private IEnumerator PlayIntroVideoAndWait()
     
     #region Helper Methods
     /// <summary>
-    /// Chaos UI'yi rapordan güncelle
+    /// Chaos ve Temperature UI'yi rapordan güncelle
     /// </summary>
     private void UpdateChaosUIFromReport()
     {
@@ -721,21 +721,17 @@ private IEnumerator PlayIntroVideoAndWait()
         
         DailyChaosRecord currentReport = DungeonManager.Instance.GetLatestChaosReport();
         
+        // CHAOS UI'yi güncelle (AverageStabilityFill - End of Day)
         if (currentReport != null)
         {
-            float normalized = Mathf.Clamp01(currentReport.chaosValue / 100f);
-            
-            if (uiManager.ChaosFillImage != null)
-            {
-                uiManager.ChaosFillImage.fillAmount = normalized;
-                uiManager.ChaosFillImage.gameObject.SetActive(true);
-            }
-            
-            
+            uiManager.UpdateChaosUI(currentReport.chaosValue, 100f);
         }
-        else
+        
+        // TEMPERATURE UI'yi güncelle (ChaosFillImage - Her placement'ta)
+        if (DungeonManager.Instance.GetDungeonDatabase() != null)
         {
-          // uiManager.SetChaosFillActive(false);
+            float temperature = DungeonManager.Instance.GetDungeonDatabase().temperature;
+            uiManager.UpdateTemperatureUI(temperature, 100f);
         }
     }
     

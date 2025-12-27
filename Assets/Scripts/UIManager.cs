@@ -50,6 +50,10 @@ public class UIManager : MonoBehaviour
     [Header("Other")]
     [SerializeField] protected internal GameObject dungeonMapObject;
     [SerializeField] protected internal GameObject selectedMinimap;
+    
+    [Header("Animation Settings")]
+    [SerializeField] [Range(0.1f, 2f)] protected internal float entityFadeDuration = 0.5f;
+    [SerializeField] protected internal bool useEntityFadeEffect = true;
     #endregion
     
     #region Events
@@ -189,28 +193,93 @@ public class UIManager : MonoBehaviour
     }
     
     /// <summary>
-    /// Entity görünürlüğünü ayarla
+    /// Entity görünürlüğünü ayarla (Fade animasyonu ile)
     /// </summary>
     public void SetEntityVisibility(bool visible)
     {
-        if (entityImage != null)
+        if (visible)
         {
-            entityImage.SetActive(visible);
+            // Fade In - Karakteri göster
+            if (useEntityFadeEffect && AnimationManager.Instance != null)
+            {
+                if (entityImage != null)
+                {
+                    AnimationManager.Instance.FadeInObject(entityImage, entityFadeDuration);
+                }
+                
+                if (entityInfoImage != null)
+                {
+                    AnimationManager.Instance.FadeInObject(entityInfoImage, entityFadeDuration);
+                }
+                
+                if (entityNameText != null)
+                {
+                    AnimationManager.Instance.FadeInObject(entityNameText.gameObject, entityFadeDuration);
+                }
+            }
+            else
+            {
+                // Animasyon kapalıysa direkt göster
+                if (entityImage != null)
+                {
+                    entityImage.SetActive(true);
+                }
+                
+                if (entityInfoImage != null)
+                {
+                    entityInfoImage.SetActive(true);
+                }
+                
+                if (entityNameText != null)
+                {
+                    entityNameText.gameObject.SetActive(true);
+                }
+            }
         }
-        
-        if (entityInfoImage != null)
+        else
         {
-            entityInfoImage.SetActive(visible);
-        }
-        
-        if (!visible && dialogueText != null)
-        {
-            dialogueText.text = "";
-        }
-        
-        if (entityNameText != null)
-        {
-            entityNameText.gameObject.SetActive(visible);
+            // Fade Out - Karakteri gizle
+            if (useEntityFadeEffect && AnimationManager.Instance != null)
+            {
+                if (entityImage != null)
+                {
+                    AnimationManager.Instance.FadeOutObject(entityImage, entityFadeDuration);
+                }
+                
+                if (entityInfoImage != null)
+                {
+                    AnimationManager.Instance.FadeOutObject(entityInfoImage, entityFadeDuration);
+                }
+                
+                if (entityNameText != null)
+                {
+                    AnimationManager.Instance.FadeOutObject(entityNameText.gameObject, entityFadeDuration);
+                }
+            }
+            else
+            {
+                // Animasyon kapalıysa direkt gizle
+                if (entityImage != null)
+                {
+                    entityImage.SetActive(false);
+                }
+                
+                if (entityInfoImage != null)
+                {
+                    entityInfoImage.SetActive(false);
+                }
+                
+                if (entityNameText != null)
+                {
+                    entityNameText.gameObject.SetActive(false);
+                }
+            }
+            
+            // Dialogue text'i temizle
+            if (dialogueText != null)
+            {
+                dialogueText.text = "";
+            }
         }
     }
     
@@ -325,7 +394,7 @@ public class UIManager : MonoBehaviour
     }
     
     /// <summary>
-    /// Chaos UI'yi güncelle
+    /// Chaos UI'yi güncelle (End of Day'de gösterilir - averageStabilityFill)
     /// </summary>
     public void UpdateChaosUI(float chaosValue, float maxChaos = 100f)
     {
@@ -336,15 +405,25 @@ public class UIManager : MonoBehaviour
             averageStabilityFill.fillAmount = normalized;
         }
         
+        if (averageStabilityText != null)
+        {
+            averageStabilityText.text = $"Chaos Points: {chaosValue:F1}";
+        }
+    }
+    
+    /// <summary>
+    /// Temperature UI'yi güncelle (Her placement'ta güncellenir - chaosFillImage)
+    /// </summary>
+    public void UpdateTemperatureUI(float temperatureValue, float maxTemp = 100f)
+    {
+        float normalized = Mathf.Clamp01(temperatureValue / maxTemp);
+        
         if (chaosFillImage != null)
         {
             chaosFillImage.fillAmount = normalized;
         }
         
-        if (averageStabilityText != null)
-        {
-            averageStabilityText.text = $"Chaos Points: {chaosValue:F1}";
-        }
+        Debug.Log($"🌡️ Temperature UI güncellendi: {temperatureValue:F1} / {maxTemp:F1} ({normalized * 100f:F1}%)");
     }
     
     /// <summary>

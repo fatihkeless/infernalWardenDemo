@@ -6,6 +6,13 @@ public class DailyRout : ScriptableObject
 {
    public int chaosStarter = 10;
    public int temperatureStarter = 10;
+   public float isBestZoneChaos = 10;
+   public float isAcceptableZoneChaos = 10;
+    public float isForbiddenZoneChaos = 10;
+    public float hasFriendInsideChaos = 10;
+    public float hasEnemyInsideChaos = 10;
+   public float correctTemperatureChange = 10;
+   public float incorrectTemperatureChange = 10;
  public List<DailyRoutineData> DailyRoutineDatas = new List<DailyRoutineData>();
 
 

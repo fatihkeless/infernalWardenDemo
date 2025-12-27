@@ -311,5 +311,118 @@ public class AnimationManager : MonoBehaviour
         chaosFillRoutine = null;
     }
     #endregion
+    
+    #region Entity Fade Animation
+    /// <summary>
+    /// GameObject'i fade-in efekti ile göster (entity image'lar için)
+    /// </summary>
+    public void FadeInObject(GameObject targetObj, float duration = 0.5f)
+    {
+        if (targetObj == null) return;
+        
+        targetObj.SetActive(true);
+        
+        CanvasGroup canvasGroup = targetObj.GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+        {
+            canvasGroup = targetObj.AddComponent<CanvasGroup>();
+        }
+        
+        if (activeButtonFadeCoroutines.ContainsKey(canvasGroup) && activeButtonFadeCoroutines[canvasGroup] != null)
+        {
+            StopCoroutine(activeButtonFadeCoroutines[canvasGroup]);
+            activeButtonFadeCoroutines.Remove(canvasGroup);
+        }
+        
+        Coroutine fadeCoroutine = StartCoroutine(FadeInObjectCoroutine(canvasGroup, duration));
+        activeButtonFadeCoroutines[canvasGroup] = fadeCoroutine;
+    }
+    
+    /// <summary>
+    /// GameObject'i fade-out efekti ile gizle (entity image'lar için)
+    /// </summary>
+    public void FadeOutObject(GameObject targetObj, float duration = 0.5f, System.Action onComplete = null)
+    {
+        if (targetObj == null) return;
+        
+        CanvasGroup canvasGroup = targetObj.GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+        {
+            targetObj.SetActive(false);
+            onComplete?.Invoke();
+            return;
+        }
+        
+        if (activeButtonFadeCoroutines.ContainsKey(canvasGroup) && activeButtonFadeCoroutines[canvasGroup] != null)
+        {
+            StopCoroutine(activeButtonFadeCoroutines[canvasGroup]);
+            activeButtonFadeCoroutines.Remove(canvasGroup);
+        }
+        
+        Coroutine fadeCoroutine = StartCoroutine(FadeOutObjectCoroutine(canvasGroup, targetObj, duration, onComplete));
+        activeButtonFadeCoroutines[canvasGroup] = fadeCoroutine;
+    }
+    
+    private IEnumerator FadeInObjectCoroutine(CanvasGroup canvasGroup, float duration)
+    {
+        if (canvasGroup == null) yield break;
+        
+        canvasGroup.alpha = 0f;
+        float elapsed = 0f;
+        
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            canvasGroup.alpha = t;
+            yield return null;
+        }
+        
+        canvasGroup.alpha = 1f;
+        
+        if (activeButtonFadeCoroutines.ContainsKey(canvasGroup))
+        {
+            activeButtonFadeCoroutines.Remove(canvasGroup);
+        }
+    }
+    
+    private IEnumerator FadeOutObjectCoroutine(CanvasGroup canvasGroup, GameObject targetObj, float duration, System.Action onComplete)
+    {
+        if (canvasGroup == null)
+        {
+            if (targetObj != null)
+            {
+                targetObj.SetActive(false);
+            }
+            onComplete?.Invoke();
+            yield break;
+        }
+        
+        float elapsed = 0f;
+        float startAlpha = canvasGroup.alpha;
+        
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            canvasGroup.alpha = Mathf.Lerp(startAlpha, 0f, t);
+            yield return null;
+        }
+        
+        canvasGroup.alpha = 0f;
+        
+        if (targetObj != null)
+        {
+            targetObj.SetActive(false);
+        }
+        
+        if (activeButtonFadeCoroutines.ContainsKey(canvasGroup))
+        {
+            activeButtonFadeCoroutines.Remove(canvasGroup);
+        }
+        
+        onComplete?.Invoke();
+    }
+    #endregion
 }
 
