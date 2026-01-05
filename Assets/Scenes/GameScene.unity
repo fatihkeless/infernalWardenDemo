@@ -1005,6 +1005,7 @@ MonoBehaviour:
   glowObject: {fileID: 240430882}
   hoverSound: {fileID: 8300000, guid: 4722f314d19844222b9c1b749674d18c, type: 3}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!114 &110215348
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1263,6 +1264,7 @@ MonoBehaviour:
   glowObject: {fileID: 1334883071}
   hoverSound: {fileID: 8300000, guid: 4722f314d19844222b9c1b749674d18c, type: 3}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!114 &127701205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3380,13 +3382,14 @@ GameObject:
   m_Component:
   - component: {fileID: 294429508}
   - component: {fileID: 294429509}
+  - component: {fileID: 294429510}
   m_Layer: 5
   m_Name: BookCanvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &294429508
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3416,7 +3419,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -20.108276, y: 0}
+  m_AnchoredPosition: {x: -1920, y: 0}
   m_SizeDelta: {x: 99, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &294429509
@@ -3448,6 +3451,27 @@ MonoBehaviour:
   - {fileID: 477110497}
   fadeDuration: 0.5
   dynamicPages: []
+--- !u!95 &294429510
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 294429507}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 302642f3854704386948fcc35a13e748, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &302968485
 GameObject:
   m_ObjectHideFlags: 0
@@ -3620,6 +3644,18 @@ MonoBehaviour:
           m_IntArgument: 0
           m_FloatArgument: 0
           m_StringArgument: 
+          m_BoolArgument: 1
+        m_CallState: 2
+      - m_Target: {fileID: 613918216}
+        m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
+        m_MethodName: SetTrigger
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: Enter
           m_BoolArgument: 1
         m_CallState: 2
 --- !u!114 &344237801
@@ -4198,6 +4234,7 @@ MonoBehaviour:
   glowObject: {fileID: 1791907260}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!1 &414129554
 GameObject:
   m_ObjectHideFlags: 0
@@ -5285,16 +5322,16 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1382009439}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
+      - m_Target: {fileID: 1382009441}
+        m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
+        m_MethodName: SetTrigger
+        m_Mode: 5
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: 
+          m_StringArgument: Exit
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &480890892
@@ -6945,6 +6982,7 @@ MonoBehaviour:
   glowObject: {fileID: 165776199}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!1 &613918214
 GameObject:
   m_ObjectHideFlags: 0
@@ -6954,6 +6992,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 613918215}
+  - component: {fileID: 613918216}
   m_Layer: 5
   m_Name: MinimapSelected
   m_TagString: DungeonMap
@@ -6995,6 +7034,27 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!95 &613918216
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 613918214}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 4ad7ffc907698479da5d659d5b99d55e, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &621136894
 GameObject:
   m_ObjectHideFlags: 0
@@ -8561,6 +8621,7 @@ MonoBehaviour:
   glowObject: {fileID: 83536719}
   hoverSound: {fileID: 8300000, guid: c5023561ada094a62909e3f89219a552, type: 3}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!114 &805055538
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8942,7 +9003,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 1205442503}
   m_Direction: 2
   m_Value: 1
-  m_Size: 0.3646071
+  m_Size: 0.36267796
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -9359,16 +9420,16 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 294429507}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
+      - m_Target: {fileID: 294429510}
+        m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
+        m_MethodName: SetTrigger
+        m_Mode: 5
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: 
+          m_StringArgument: Exit
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &871867420
@@ -10509,6 +10570,7 @@ MonoBehaviour:
   glowObject: {fileID: 18492900}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!1 &1008362947
 GameObject:
   m_ObjectHideFlags: 0
@@ -13595,6 +13657,7 @@ MonoBehaviour:
   glowObject: {fileID: 2044605026}
   hoverSound: {fileID: 8300000, guid: 4521cd893d5b04ed9ba575318805a20e, type: 3}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!114 &1263555362
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14457,6 +14520,18 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 1
         m_CallState: 2
+      - m_Target: {fileID: 294429510}
+        m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
+        m_MethodName: SetTrigger
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: Enter
+          m_BoolArgument: 1
+        m_CallState: 2
 --- !u!114 &1331690912
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15159,13 +15234,14 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1382009440}
+  - component: {fileID: 1382009441}
   m_Layer: 5
   m_Name: Minimap
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1382009440
 RectTransform:
   m_ObjectHideFlags: 0
@@ -15196,9 +15272,30 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 1920, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!95 &1382009441
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1382009439}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 4ad7ffc907698479da5d659d5b99d55e, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1385717111
 GameObject:
   m_ObjectHideFlags: 0
@@ -16217,16 +16314,16 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1382009439}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
+      - m_Target: {fileID: 1382009441}
+        m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
+        m_MethodName: SetTrigger
+        m_Mode: 5
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: 
+          m_StringArgument: Enter
           m_BoolArgument: 1
         m_CallState: 2
 --- !u!114 &1470000142
@@ -16578,6 +16675,7 @@ MonoBehaviour:
   glowObject: {fileID: 511628095}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!1 &1483960605
 GameObject:
   m_ObjectHideFlags: 0
@@ -17198,6 +17296,7 @@ MonoBehaviour:
   glowObject: {fileID: 1630879291}
   hoverSound: {fileID: 8300000, guid: c5023561ada094a62909e3f89219a552, type: 3}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!114 &1559517469
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17840,6 +17939,7 @@ MonoBehaviour:
   glowObject: {fileID: 1506080918}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!1 &1600671252
 GameObject:
   m_ObjectHideFlags: 0
@@ -18451,16 +18551,16 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 613918214}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
+      - m_Target: {fileID: 613918216}
+        m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
+        m_MethodName: SetTrigger
+        m_Mode: 5
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: 
+          m_StringArgument: Exit
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &1636129251
@@ -18637,6 +18737,7 @@ MonoBehaviour:
   glowObject: {fileID: 1071531720}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!1 &1670759468
 GameObject:
   m_ObjectHideFlags: 0
@@ -20311,6 +20412,7 @@ MonoBehaviour:
   glowObject: {fileID: 669056033}
   hoverSound: {fileID: 8300000, guid: 541796db77ef74356a95df3a03fde826, type: 3}
   dungeonLocation: 0
+  Animatorparent: {fileID: 0}
 --- !u!114 &1840102437
 MonoBehaviour:
   m_ObjectHideFlags: 0
