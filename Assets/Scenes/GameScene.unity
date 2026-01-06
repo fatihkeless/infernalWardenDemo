@@ -1005,7 +1005,6 @@ MonoBehaviour:
   glowObject: {fileID: 240430882}
   hoverSound: {fileID: 8300000, guid: 4722f314d19844222b9c1b749674d18c, type: 3}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!114 &110215348
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1264,7 +1263,6 @@ MonoBehaviour:
   glowObject: {fileID: 1334883071}
   hoverSound: {fileID: 8300000, guid: 4722f314d19844222b9c1b749674d18c, type: 3}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!114 &127701205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1672,7 +1670,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -4234,7 +4232,6 @@ MonoBehaviour:
   glowObject: {fileID: 1791907260}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!1 &414129554
 GameObject:
   m_ObjectHideFlags: 0
@@ -6982,7 +6979,6 @@ MonoBehaviour:
   glowObject: {fileID: 165776199}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!1 &613918214
 GameObject:
   m_ObjectHideFlags: 0
@@ -6999,7 +6995,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &613918215
 RectTransform:
   m_ObjectHideFlags: 0
@@ -7031,7 +7027,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 1920, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!95 &613918216
@@ -8621,7 +8617,6 @@ MonoBehaviour:
   glowObject: {fileID: 83536719}
   hoverSound: {fileID: 8300000, guid: c5023561ada094a62909e3f89219a552, type: 3}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!114 &805055538
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10365,7 +10360,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -10570,7 +10565,6 @@ MonoBehaviour:
   glowObject: {fileID: 18492900}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!1 &1008362947
 GameObject:
   m_ObjectHideFlags: 0
@@ -12770,7 +12764,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -13657,7 +13651,6 @@ MonoBehaviour:
   glowObject: {fileID: 2044605026}
   hoverSound: {fileID: 8300000, guid: 4521cd893d5b04ed9ba575318805a20e, type: 3}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!114 &1263555362
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16675,7 +16668,6 @@ MonoBehaviour:
   glowObject: {fileID: 511628095}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!1 &1483960605
 GameObject:
   m_ObjectHideFlags: 0
@@ -17296,7 +17288,6 @@ MonoBehaviour:
   glowObject: {fileID: 1630879291}
   hoverSound: {fileID: 8300000, guid: c5023561ada094a62909e3f89219a552, type: 3}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!114 &1559517469
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17939,7 +17930,6 @@ MonoBehaviour:
   glowObject: {fileID: 1506080918}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!1 &1600671252
 GameObject:
   m_ObjectHideFlags: 0
@@ -18737,7 +18727,6 @@ MonoBehaviour:
   glowObject: {fileID: 1071531720}
   hoverSound: {fileID: 0}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!1 &1670759468
 GameObject:
   m_ObjectHideFlags: 0
@@ -20075,7 +20064,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -20101,7 +20090,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 0
+  m_Interactable: 1
   m_TargetGraphic: {fileID: 1827369534}
   m_OnClick:
     m_PersistentCalls:
@@ -20412,7 +20401,6 @@ MonoBehaviour:
   glowObject: {fileID: 669056033}
   hoverSound: {fileID: 8300000, guid: 541796db77ef74356a95df3a03fde826, type: 3}
   dungeonLocation: 0
-  Animatorparent: {fileID: 0}
 --- !u!114 &1840102437
 MonoBehaviour:
   m_ObjectHideFlags: 0
