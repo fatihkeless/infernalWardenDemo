@@ -85,6 +85,14 @@ public class EntityManager : MonoBehaviour
         }
         
         entityPool = newEntityPool;
+        if (entityPool.availableEntityIDs == null)
+        {
+            entityPool.availableEntityIDs = new List<int>();
+        }
+        if (entityPool.usedEntityIDs == null)
+        {
+            entityPool.usedEntityIDs = new List<int>();
+        }
         
         // Pool boşsa entityData'dan başlat
         if (entityPool.availableEntityIDs == null || entityPool.availableEntityIDs.Count == 0)
@@ -110,9 +118,12 @@ public class EntityManager : MonoBehaviour
         HashSet<int> queuedEntityIds = new HashSet<int>();
         
         // Waitlist entity'lerini ekle
-        foreach (int entityID in waitlistIDs)
+        if (waitlistIDs != null)
         {
-            TryQueueEntityByID(entityID, queuedEntityIds, "Waitlist");
+            foreach (int entityID in waitlistIDs)
+            {
+                TryQueueEntityByID(entityID, queuedEntityIds, "Waitlist");
+            }
         }
         
         // Routine entity'lerini ekle
@@ -214,7 +225,7 @@ public class EntityManager : MonoBehaviour
         
         foreach (var entity in entityData.entityDataList)
         {
-            if (entity.ID == entityID)
+            if (entity != null && entity.ID == entityID)
                 return entity;
         }
         return null;

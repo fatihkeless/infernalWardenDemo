@@ -558,6 +558,15 @@ private IEnumerator PlayIntroVideoAndWait()
         if (dayManager == null || entityManager == null) return;
         
         var gameState = dayManager.GetGameState();
+        if (gameState == null)
+        {
+            gameState = new GameState();
+            dayManager.SetGameState(gameState);
+        }
+        if (gameState.waitlistIDs == null)
+        {
+            gameState.waitlistIDs = new List<int>();
+        }
         var routine = dayManager.GetRoutineForDay(dayManager.CurrentDay);
         
         bool success = entityManager.PrepareDailyEntities(gameState.waitlistIDs, routine);

@@ -843,11 +843,13 @@ public class DungeonManager : MonoBehaviour
                 {
                     dungeonDatabase = new DungeonDatabase();
                 }
+                NormalizeDungeonDatabase(dungeonDatabase);
                 
                 // Dictionary'yi doldur
                 dungeonDataDict.Clear();
                 foreach (var dungeon in dungeonDatabase.dungeons)
                 {
+                    if (dungeon == null) continue;
                     dungeonDataDict[dungeon.dungeonID] = dungeon;
                 }
                 
@@ -1053,25 +1055,13 @@ public class DungeonManager : MonoBehaviour
         }
         
         dungeonDatabase = newDatabase;
-        
-        if (dungeonDatabase.chaosHistory == null)
-        {
-            dungeonDatabase.chaosHistory = new List<DailyChaosRecord>();
-        }
-        if (dungeonDatabase.pendingChaosEvents == null)
-        {
-            dungeonDatabase.pendingChaosEvents = new List<string>();
-        }
-        
-        if (dungeonDatabase.chaosHistory == null)
-        {
-            dungeonDatabase.chaosHistory = new List<DailyChaosRecord>();
-        }
+        NormalizeDungeonDatabase(dungeonDatabase);
         
         // Dictionary'yi güncelle
         dungeonDataDict.Clear();
         foreach (var dungeon in dungeonDatabase.dungeons)
         {
+            if (dungeon == null) continue;
             dungeonDataDict[dungeon.dungeonID] = dungeon;
         }
         
@@ -1081,6 +1071,36 @@ public class DungeonManager : MonoBehaviour
         dailyChaosEvents = new List<string>(dungeonDatabase.pendingChaosEvents);
         
         Debug.Log($"📂 DungeonDatabase yüklendi: {dungeonDatabase.dungeons.Count} dungeon bulundu");
+    }
+
+    private static void NormalizeDungeonDatabase(DungeonDatabase database)
+    {
+        if (database == null) return;
+        if (database.dungeons == null)
+        {
+            database.dungeons = new List<DungeonData>();
+        }
+        if (database.chaosHistory == null)
+        {
+            database.chaosHistory = new List<DailyChaosRecord>();
+        }
+        if (database.pendingChaosEvents == null)
+        {
+            database.pendingChaosEvents = new List<string>();
+        }
+
+        foreach (DungeonData dungeon in database.dungeons)
+        {
+            if (dungeon == null) continue;
+            if (dungeon.registeredEntityIDs == null)
+            {
+                dungeon.registeredEntityIDs = new List<int>();
+            }
+            if (dungeon.entityDurations == null)
+            {
+                dungeon.entityDurations = new List<EntityDuration>();
+            }
+        }
     }
     
     /// <summary>

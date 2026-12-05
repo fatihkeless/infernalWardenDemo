@@ -1085,6 +1085,53 @@ public class PauseManager : MonoBehaviour
                 Debug.LogWarning("⚠️ EntityPool dosyası bulunamadı. GameManager yüklendiğinde oluşturulacak.");
                 entityPool = new EntityPool(); // Boş pool oluştur, GameManager dolduracak
             }
+
+            if (gameState != null)
+            {
+                if (gameState.waitlistIDs == null)
+                {
+                    gameState.waitlistIDs = new System.Collections.Generic.List<int>();
+                }
+                if (gameState.acceptedListEvents == null)
+                {
+                    gameState.acceptedListEvents = new System.Collections.Generic.List<AcceptedListEvent>();
+                }
+            }
+            if (entityPool.availableEntityIDs == null)
+            {
+                entityPool.availableEntityIDs = new System.Collections.Generic.List<int>();
+            }
+            if (entityPool.usedEntityIDs == null)
+            {
+                entityPool.usedEntityIDs = new System.Collections.Generic.List<int>();
+            }
+            if (dungeonDatabase != null)
+            {
+                if (dungeonDatabase.dungeons == null)
+                {
+                    dungeonDatabase.dungeons = new System.Collections.Generic.List<DungeonData>();
+                }
+                if (dungeonDatabase.chaosHistory == null)
+                {
+                    dungeonDatabase.chaosHistory = new System.Collections.Generic.List<DailyChaosRecord>();
+                }
+                if (dungeonDatabase.pendingChaosEvents == null)
+                {
+                    dungeonDatabase.pendingChaosEvents = new System.Collections.Generic.List<string>();
+                }
+                foreach (DungeonData dungeon in dungeonDatabase.dungeons)
+                {
+                    if (dungeon == null) continue;
+                    if (dungeon.registeredEntityIDs == null)
+                    {
+                        dungeon.registeredEntityIDs = new System.Collections.Generic.List<int>();
+                    }
+                    if (dungeon.entityDurations == null)
+                    {
+                        dungeon.entityDurations = new System.Collections.Generic.List<EntityDuration>();
+                    }
+                }
+            }
             
             if (gameState == null || dungeonDatabase == null)
             {
@@ -1093,7 +1140,7 @@ public class PauseManager : MonoBehaviour
             }
             
             // ✅ ENTITY POOL BOŞ MU KONTROL ET
-            if (!entityPool.HasAvailableEntities())
+            if (entityPool.usedEntityIDs.Count > 0 && !entityPool.HasAvailableEntities())
             {
                 Debug.LogError("🏁 OYUN BİTTİ! EntityPool boş - Tüm entity'ler kullanılmış.");
                 
@@ -1196,22 +1243,22 @@ public class PauseManager : MonoBehaviour
         
         SaveData saveData = PendingSaveData.pendingSaveData;
         
-        // GameManager'a yükle
-        if (GameManager.Instance != null && saveData.gameState != null)
+        // Önce veriye bağımlı manager'ları hazırla
+        if (GameManager.Instance != null && saveData.entityPool != null)
         {
-            GameManager.Instance.SetGameState(saveData.gameState);
+            GameManager.Instance.SetEntityPool(saveData.entityPool);
         }
-        
+
         // DungeonManager'a yükle
         if (DungeonManager.Instance != null && saveData.dungeonDatabase != null)
         {
             DungeonManager.Instance.SetDungeonDatabase(saveData.dungeonDatabase);
         }
         
-        // EntityPool'u yükle
-        if (GameManager.Instance != null && saveData.entityPool != null)
+        // Son olarak GameState'i yükle
+        if (GameManager.Instance != null && saveData.gameState != null)
         {
-            GameManager.Instance.SetEntityPool(saveData.entityPool);
+            GameManager.Instance.SetGameState(saveData.gameState);
         }
         
         // Bekleyen veriyi temizle

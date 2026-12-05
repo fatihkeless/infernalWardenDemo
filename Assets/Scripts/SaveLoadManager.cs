@@ -92,6 +92,26 @@ public class SaveLoadManager : MonoBehaviour
                 {
                     gameState = new GameState();
                 }
+                if (gameState.waitlistIDs == null)
+                {
+                    gameState.waitlistIDs = new System.Collections.Generic.List<int>();
+                }
+                if (gameState.acceptedListEvents == null)
+                {
+                    gameState.acceptedListEvents = new System.Collections.Generic.List<AcceptedListEvent>();
+                }
+                foreach (AcceptedListEvent acceptedEvent in gameState.acceptedListEvents)
+                {
+                    if (acceptedEvent == null) continue;
+                    if (acceptedEvent.specialList == null)
+                    {
+                        acceptedEvent.specialList = new System.Collections.Generic.List<EntityName>();
+                    }
+                    if (acceptedEvent.listCompleted == null)
+                    {
+                        acceptedEvent.listCompleted = new System.Collections.Generic.List<bool>();
+                    }
+                }
                 
                 Debug.Log($"📂 GameState yüklendi. Gün: {gameState.currentDay}");
                 return gameState;
@@ -154,6 +174,14 @@ public class SaveLoadManager : MonoBehaviour
                 if (entityPool == null)
                 {
                     entityPool = new EntityPool();
+                }
+                if (entityPool.availableEntityIDs == null)
+                {
+                    entityPool.availableEntityIDs = new System.Collections.Generic.List<int>();
+                }
+                if (entityPool.usedEntityIDs == null)
+                {
+                    entityPool.usedEntityIDs = new System.Collections.Generic.List<int>();
                 }
                 
                 Debug.Log($"📂 EntityPool yüklendi: {entityPool.availableEntityIDs.Count} kullanılabilir, {entityPool.usedEntityIDs.Count} kullanılmış");

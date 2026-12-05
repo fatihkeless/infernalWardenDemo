@@ -151,6 +151,8 @@ public class Dungeon : MonoBehaviour
         {
             if (dayButtons[i] != null)
             {
+               
+
                 Image buttonImage = dayButtons[i].GetComponent<Image>();
                 if (buttonImage != null)
                 {
@@ -163,14 +165,13 @@ public class Dungeon : MonoBehaviour
             }
         }
         
-        if (selectedDayButton == null && oneDayButton != null)
-        {
-            SelectDayButton(oneDayButton, 0);
-        }
+        
     }
     
     private void OnDayButtonClicked(Button clickedButton, int buttonIndex)
     {
+        if (clickedButton == null) return;
+
         SelectDayButton(clickedButton, buttonIndex);
     }
     
@@ -184,6 +185,12 @@ public class Dungeon : MonoBehaviour
         
         Debug.Log($"📅 Day button seçildi: {buttonToSelect.name} (Index: {buttonIndex})");
     }
+
+    private IEnumerator RefreshDayButtonVisualsAfterFrame()
+    {
+        yield return null;
+        UpdateDayButtonVisuals();
+    }
     
     private static void UpdateAllDungeonDayButtons()
     {
@@ -193,6 +200,7 @@ public class Dungeon : MonoBehaviour
             if (dungeon != null)
             {
                 dungeon.UpdateDayButtonVisuals();
+                dungeon.StartCoroutine(dungeon.RefreshDayButtonVisualsAfterFrame());
             }
         }
     }
@@ -352,6 +360,7 @@ public class Dungeon : MonoBehaviour
                             buttonImage.sprite = dayButtonOriginalSprites[i];
                         }
                     }
+                    buttonImage.SetAllDirty();
                 }
             }
         }
