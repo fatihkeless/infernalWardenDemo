@@ -11,17 +11,17 @@
 ## Screenshots
 
 <p align="center">
-  <img src="Recordings/MainMenu.jpg" alt="Infernal Warden main menu" width="49%">
-  <img src="Recordings/Ingame1.jpg" alt="Infernal Warden in-game decision screen" width="49%">
+  <img src="Assets/Recordings/MainMenu.jpg" alt="Infernal Warden main menu" width="49%">
+  <img src="Assets/Recordings/Ingame1.jpg" alt="Infernal Warden in-game decision screen" width="49%">
 </p>
 
 <p align="center">
-  <img src="Recordings/Map.jpg" alt="Infernal Warden dungeon map" width="49%">
-  <img src="Recordings/Selection.jpg" alt="Dungeon and duration selection" width="49%">
+  <img src="Assets/Recordings/Map.jpg" alt="Infernal Warden dungeon map" width="49%">
+  <img src="Assets/Recordings/Selection.jpg" alt="Dungeon and duration selection" width="49%">
 </p>
 
 <p align="center">
-  <img src="Recordings/Book.jpg" alt="Infernal Warden book interface" width="49%">
+  <img src="Assets/Recordings/Book.jpg" alt="Infernal Warden book interface" width="49%">
 </p>
 
 ## Gameplay
@@ -88,8 +88,8 @@ Assets/
 ├── Animation/              Character and UI animations
 ├── Prefabs/                Scene and entity prefabs
 ├── UI/                     Interface assets
-└── Referance/              Reference assets
-Recordings/                 Screenshots used in this README
+├── Referance/              Reference assets
+└── Recordings/             Gameplay screenshots
 ```
 
 ## Systems
